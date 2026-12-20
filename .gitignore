@@ -1,0 +1,6 @@
+node_modules/
+elm-stuff/
+dist/
+.DS_Store
+__pycache__/
+art/prototype/*.png
