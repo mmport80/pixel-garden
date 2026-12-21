@@ -10,10 +10,11 @@ import Canvas.Settings.Text as T
 import Color exposing (Color)
 import Content exposing (Palette)
 import Sim.Calendar as Calendar
-import Sim.Garden as Garden
+import Sim.Garden as Garden exposing (Place(..))
 import Sim.Plants as Plants
 import Sim.State exposing (..)
 import Sim.Step as Step
+import Sim.Weather as Weather exposing (Weather(..))
 import Ui.Layout as Layout
 
 
@@ -32,6 +33,7 @@ view picker s =
     List.concat
         [ background s
         , List.indexedMap (slotView s) s.slots |> List.concat
+        , weatherView s
         , hud s
         , pickerView picker s
         , toolbar s
@@ -63,6 +65,34 @@ background s =
 
 
 
+-- WEATHER OVERLAYS
+
+{-| Frost and mist are drawn over the garden so they can be seen at a glance.
+-}
+weatherView : GameState -> List Renderable
+weatherView s =
+    let
+        frosty =
+            s.weather == Frost || s.weather == Snow
+
+        frost =
+            if frosty then
+                [ shapes [ fill (Color.rgba 1 1 1 0.25) ] [ rect ( 0, 34 ) 180 192 ] ]
+
+            else
+                []
+
+        mist =
+            if s.mist then
+                [ shapes [ fill (Color.rgba 0.7 0.72 0.7 0.3) ] [ rect ( 0, 34 ) 180 192 ] ]
+
+            else
+                []
+    in
+    frost ++ mist
+
+
+
 -- SLOTS
 
 
@@ -88,6 +118,21 @@ slotView s i slot =
             shapes [ fill pal.soil ] [ rect ( x, y ) 24 24 ]
 
         -- wet and dry must read without colour: waterlogged shows puddles, dry shows cracks
+        covered =
+            case Garden.placeOf i of
+                Bed j ->
+                    (Step.placeAt (Garden.placeFromIndex j) s).covered
+
+                _ ->
+                    False
+
+        fleece =
+            if covered then
+                [ shapes [ fill (Color.rgba 0.95 0.95 0.9 0.55) ] [ rect ( x, y ) 24 24 ] ]
+
+            else
+                []
+
         moistureMarks =
             if moisture >= 4 then
                 [ shapes [ fill (Color.rgba 0.4 0.6 0.8 0.5) ] [ rect ( x + 3, y + 4 ) 6 3 ]
@@ -104,6 +149,7 @@ slotView s i slot =
     in
     soil
         :: moistureMarks
+        ++ fleece
         ++ (case slot of
                 Empty ->
                     []
@@ -118,6 +164,18 @@ slotView s i slot =
 
                         Just plant ->
                             plantShapes x y ps.drooped (Plants.stage plant ps.points) plant.colour pal.foliage
+                                ++ (if ps.flattened then
+                                        [ shapes [ fill pal.foliage ] [ rect ( x + 2, y + 16 ) 20 4 ] ]
+
+                                    else
+                                        []
+                                   )
+                                ++ (if ps.blighted then
+                                        [ shapes [ fill (Color.rgb255 0x6A 0x3A 0x20) ] [ rect ( x + 5, y + 5 ) 4 3, rect ( x + 14, y + 10 ) 3 4 ] ]
+
+                                    else
+                                        []
+                                   )
            )
 
 
@@ -168,13 +226,14 @@ hud s =
                 "Week of " ++ Calendar.dateLabel s.week
 
         meterW =
-            toFloat (s.meter - 10) / 90 * 164
+            toFloat (s.meter - 10) / 90 * 110
     in
     [ shapes [ fill (Color.rgba 0 0 0 0.35) ] [ rect ( 0, 0 ) 180 30 ]
     , text [ T.font { size = 8, family = "monospace" }, T.align T.Left ] ( 6, 12 ) label
     , text [ T.font { size = 8, family = "monospace" }, T.align T.Right ] ( 174, 12 ) season.name
-    , shapes [ fill (Color.rgb255 0x30 0x30 0x30) ] [ rect ( 8, 18 ) 164 6 ]
+    , shapes [ fill (Color.rgb255 0x30 0x30 0x30) ] [ rect ( 8, 18 ) 110 6 ]
     , shapes [ fill (Color.rgb255 0xE0 0x50 0x60) ] [ rect ( 8, 18 ) meterW 6 ]
+    , text [ T.font { size = 6, family = "monospace" }, T.align T.Right ] ( 174, 26 ) ("next: " ++ Weather.label s.forecast)
     ]
 
 
@@ -277,3 +336,6 @@ toolName tool =
 
         Hands ->
             "Hands"
+
+        Fleece ->
+            "Fleece"

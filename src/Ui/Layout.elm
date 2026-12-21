@@ -85,9 +85,10 @@ patio =
 
 toolButtons : List ( Tool, Rect )
 toolButtons =
-    [ ( Seeds, { x = 4, y = 276, w = 56, h = 40 } )
-    , ( Can, { x = 62, y = 276, w = 56, h = 40 } )
-    , ( Hands, { x = 120, y = 276, w = 56, h = 40 } )
+    [ ( Seeds, { x = 4, y = 276, w = 40, h = 40 } )
+    , ( Can, { x = 48, y = 276, w = 40, h = 40 } )
+    , ( Hands, { x = 92, y = 276, w = 40, h = 40 } )
+    , ( Fleece, { x = 136, y = 276, w = 40, h = 40 } )
     ]
 
 

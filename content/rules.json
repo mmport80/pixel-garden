@@ -11,5 +11,21 @@
   "greenhouseMaxWater": 3,
   "greenhouseDrop": 1,
   "windowsillGrowth": 0.7,
-  "windowsillDrop": 1
+  "windowsillDrop": 1,
+  "drizzleWater": 1,
+  "heavyRainWater": 2,
+  "snowWater": 1,
+  "sunnyExtraDrop": 1,
+  "lastFrostWeek": 30,
+  "noGaleWeek": 43,
+  "hardyFrostChance": 0.5,
+  "flattenChance": 0.4,
+  "coverGrowth": 0.9,
+  "coverSunnyWeeks": 2,
+  "coverSunnyDrop": 2,
+  "soggyWeeksToRot": 2,
+  "rotChance": 0.25,
+  "blightRainWeeks": 2,
+  "blightChance": 0.4,
+  "greenhouseBlightChance": 0.1
 }

@@ -51,13 +51,17 @@ pointCap place plant =
 
 {-| Season multiplier x place rate x plant modifier, for one week.
 -}
-weeklyGrowth : Rules -> Place -> Season -> PlantState -> Float
-weeklyGrowth rules place season ps =
+weeklyGrowth : Rules -> Place -> Bool -> Season -> PlantState -> Float
+weeklyGrowth rules place covered season ps =
     let
         placeRate =
             case place of
                 Bed _ ->
-                    season.growth
+                    if covered then
+                        season.growth * rules.coverGrowth
+
+                    else
+                        season.growth
 
                 Greenhouse ->
                     clamp rules.greenhouseMinGrowth

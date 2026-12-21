@@ -65,7 +65,7 @@ slotAt i s =
 
 moistureOf : Place -> GameState -> Int
 moistureOf place s =
-    List.drop (Garden.placeIndex place) s.moisture |> List.head |> Maybe.withDefault -1
+    Step.placeAt place s |> .moisture
 
 
 {-| 4 ticks per week in the fixtures.
@@ -103,7 +103,7 @@ suite =
                     in
                     Expect.all
                         [ \_ -> List.length s.slots |> Expect.equal Garden.slotCount
-                        , \_ -> List.length s.moisture |> Expect.equal Garden.placeCount
+                        , \_ -> List.length s.places |> Expect.equal Garden.placeCount
                         ]
                         ()
             ]
@@ -138,11 +138,11 @@ suite =
                             Step.currentSeason s
 
                         ps =
-                            { plant = "potato", points = 0, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0 }
+                            { plant = "potato", points = 0, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False }
                     in
                     Expect.all
-                        [ \_ -> Plants.weeklyGrowth s.content.rules (Bed 0) season ps |> Expect.within (Expect.Absolute 0.0001) 0.4
-                        , \_ -> Plants.weeklyGrowth s.content.rules Greenhouse season ps |> Expect.within (Expect.Absolute 0.0001) 0.7
+                        [ \_ -> Plants.weeklyGrowth s.content.rules (Bed 0) False season ps |> Expect.within (Expect.Absolute 0.0001) 0.4
+                        , \_ -> Plants.weeklyGrowth s.content.rules Greenhouse False season ps |> Expect.within (Expect.Absolute 0.0001) 0.7
                         ]
                         ()
             , test "a windowsill plant stops at Growing" <|
@@ -205,7 +205,7 @@ suite =
                 \_ ->
                     let
                         dry =
-                            fresh 6 |> sow 0 "potato" |> (\s -> { s | moisture = List.repeat Garden.placeCount 0 })
+                            fresh 6 |> sow 0 "potato" |> (\s -> { s | places = List.map (\p -> { p | moisture = 0 }) s.places })
 
                         ( afterOne, ev1 ) =
                             weeks 1 dry
@@ -320,8 +320,8 @@ suite =
                         near =
                             fresh 6
                                 |> sow 19 "potato"
-                                |> (\s -> { s | slots = List.indexedMap (\i sl -> if i == 19 then Occupied { plant = "potato", points = 9.9, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0 } else sl) s.slots })
-                                |> (\s -> { s | moisture = List.indexedMap (\j m -> if j == 6 then 4 else m) s.moisture })
+                                |> (\s -> { s | slots = List.indexedMap (\i sl -> if i == 19 then Occupied { plant = "potato", points = 9.9, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False } else sl) s.slots })
+                                |> (\s -> { s | places = List.indexedMap (\j p -> if j == 6 then { p | moisture = 4 } else p) s.places })
 
                         ( after, _ ) =
                             weeks 1 near
@@ -377,11 +377,11 @@ suite =
                     case Save.decode (fresh 1).content v1 of
                         Ok s ->
                             Expect.all
-                                [ \_ -> s.moisture |> Expect.equal (List.repeat Garden.placeCount 3)
+                                [ \_ -> List.map .moisture s.places |> Expect.equal (List.repeat Garden.placeCount 3)
                                 , \_ -> List.length s.slots |> Expect.equal Garden.slotCount
                                 , \_ ->
                                     slotAt 0 s
-                                        |> Expect.equal (Occupied { plant = "potato", points = 2, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0 })
+                                        |> Expect.equal (Occupied { plant = "potato", points = 2, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False })
                                 ]
                                 ()
 

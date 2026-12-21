@@ -3,6 +3,7 @@ module Sim.State exposing
     , DeathCause(..)
     , GameEvent(..)
     , GameState
+    , PlaceState
     , PlantState
     , Slot(..)
     , Stage(..)
@@ -14,12 +15,14 @@ import Content exposing (Content)
 import Dict exposing (Dict)
 import Sim.Garden as Garden
 import Sim.Rng as Rng
+import Sim.Weather as Weather exposing (Weather)
 
 
 type Tool
     = Seeds
     | Can
     | Hands
+    | Fleece
 
 
 type Stage
@@ -37,6 +40,8 @@ type alias PlantState =
     , readyWeeks : Int
     , outOfSeason : Bool
     , regrowsLeft : Int
+    , flattened : Bool
+    , blighted : Bool
     }
 
 
@@ -44,6 +49,16 @@ type Slot
     = Empty
     | Occupied PlantState
     | Dead String
+
+
+{-| One bed, the greenhouse or the windowsill.
+-}
+type alias PlaceState =
+    { moisture : Int
+    , covered : Bool
+    , soggyWeeks : Int
+    , coveredSunnyWeeks : Int
+    }
 
 
 type alias GameState =
@@ -54,18 +69,30 @@ type alias GameState =
     , meter : Int
     , meterDrop : Int
 
-    -- one value per place, in `Garden.placeIndex` order
-    , moisture : List Int
+    -- one per place, in `Garden.placeIndex` order
+    , places : List PlaceState
     , slots : List Slot
     , tool : Tool
     , harvests : Dict String Int
     , finished : Bool
+
+    -- weather: this week's, next week's forecast, the weeks before (most recent first)
+    , weather : Weather
+    , forecast : Weather
+    , past : List Weather
+
+    -- rain weeks in a row, and whether blight mist is showing this week
+    , rainWeeks : Int
+    , mist : Bool
     }
 
 
 type DeathCause
     = Thirst
     | GoneOver
+    | Frosted
+    | Blighted
+    | Rotted
 
 
 type Action
@@ -80,24 +107,48 @@ type GameEvent
     | PlantSprouted Int String
     | PlantDrooped Int String
     | PlantDied Int String DeathCause
+    | PlantFlattened Int String
+    | PlantBlighted Int String
+    | MistRose
     | CropHarvested Int String Int
     | SlotCleared Int
     | BedWatered
+    | BedCovered Int Bool
     | MeterChanged Int
     | YearEnded
 
 
 new : Content -> Int -> Int -> GameState
 new content seed startWeek =
+    let
+        rng0 =
+            Rng.fromSeed seed
+
+        ( now, rng1 ) =
+            Weather.roll content startWeek [] rng0
+
+        ( next, rng2 ) =
+            Weather.roll content (startWeek + 1) [ now ] rng1
+    in
     { content = content
     , week = startWeek
     , tick = 0
-    , rng = Rng.fromSeed seed
+    , rng = rng2
     , meter = content.meter.start
     , meterDrop = 0
-    , moisture = List.repeat Garden.placeCount content.rules.startMoisture
+    , places = List.repeat Garden.placeCount (freshPlace content.rules.startMoisture)
     , slots = List.repeat Garden.slotCount Empty
     , tool = Seeds
     , harvests = Dict.empty
     , finished = False
+    , weather = now
+    , forecast = next
+    , past = []
+    , rainWeeks = 0
+    , mist = False
     }
+
+
+freshPlace : Int -> PlaceState
+freshPlace moisture =
+    { moisture = moisture, covered = False, soggyWeeks = 0, coveredSunnyWeeks = 0 }

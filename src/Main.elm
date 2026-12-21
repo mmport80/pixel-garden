@@ -15,6 +15,7 @@ import Sim.Garden as Garden
 import Sim.Save as Save
 import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Slot(..))
 import Sim.Step as Step
+import Sim.Weather as Weather
 import Ui.Layout as Layout
 
 
@@ -198,6 +199,9 @@ updateGame msg game =
 
                 "3" ->
                     runActions [ SelectTool State.Hands ] game
+
+                "4" ->
+                    runActions [ SelectTool State.Fleece ] game
 
                 "p" ->
                     ( { game | paused = not game.paused }, Cmd.none )
@@ -418,6 +422,9 @@ shouldSave e =
         SlotCleared _ ->
             True
 
+        BedCovered _ _ ->
+            True
+
         YearEnded ->
             True
 
@@ -463,6 +470,24 @@ eventText s e =
 
         PlantDied _ id State.GoneOver ->
             Just ("The " ++ String.toLower (plantName s id) ++ " went over")
+
+        PlantDied _ id State.Frosted ->
+            Just ("Frost got the " ++ String.toLower (plantName s id))
+
+        PlantDied _ id State.Blighted ->
+            Just ("Blight got the " ++ String.toLower (plantName s id))
+
+        PlantDied _ id State.Rotted ->
+            Just ("The " ++ String.toLower (plantName s id) ++ " rotted in the wet")
+
+        PlantFlattened _ id ->
+            Just ("The wind knocked the " ++ String.toLower (plantName s id))
+
+        PlantBlighted _ id ->
+            Just ("Blight on the " ++ String.toLower (plantName s id))
+
+        MistRose ->
+            Just "Blight weather coming"
 
         CropHarvested _ id _ ->
             Just (plantName s id ++ "!")
@@ -549,7 +574,7 @@ viewGame game =
                     , style "font" "10px monospace"
                     , style "color" "white"
                     ]
-                    [ text ("dev x" ++ String.fromInt game.speed ++ "  week " ++ String.fromInt game.state.week ++ "  moisture " ++ String.join "/" (List.map String.fromInt game.state.moisture)) ]
+                    [ text ("dev x" ++ String.fromInt game.speed ++ "  week " ++ String.fromInt game.state.week ++ "  moisture " ++ String.join "/" (List.map (.moisture >> String.fromInt) game.state.places) ++ "  " ++ Weather.label game.state.weather) ]
                 ]
 
             else

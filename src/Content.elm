@@ -5,10 +5,12 @@ module Content exposing
     , Plant
     , Rules
     , Season
+    , Weights
     , decoder
     , defaultPalette
     , paletteFor
     , plantById
+    , weightsFor
     )
 
 {-| Tunable numbers, decoded from `content/*.json` at start-up.
@@ -24,6 +26,10 @@ type alias Plant =
     { id : String
     , name : String
     , tender : Bool
+    , tall : Bool
+    , blightProne : Bool
+    , frostProof : Bool
+    , rotProof : Bool
     , sowSeasons : List String
     , stageWeeks : List Float
     , waterNeed : Int
@@ -42,6 +48,18 @@ type alias Season =
     , lastWeek : Int
     , ticksPerWeek : Int
     , growth : Float
+    }
+
+
+{-| Weather weights for one season, in percent.
+-}
+type alias Weights =
+    { sunny : Int
+    , drizzle : Int
+    , heavy : Int
+    , frost : Int
+    , gale : Int
+    , snow : Int
     }
 
 
@@ -65,6 +83,7 @@ type alias Meter =
     , firstHarvestBonus : Int
     , thirsty : Int
     , plantDied : Int
+    , flattened : Int
     }
 
 
@@ -82,6 +101,22 @@ type alias Rules =
     , greenhouseDrop : Int
     , windowsillGrowth : Float
     , windowsillDrop : Int
+    , drizzleWater : Int
+    , heavyRainWater : Int
+    , snowWater : Int
+    , sunnyExtraDrop : Int
+    , lastFrostWeek : Int
+    , noGaleWeek : Int
+    , hardyFrostChance : Float
+    , flattenChance : Float
+    , coverGrowth : Float
+    , coverSunnyWeeks : Int
+    , coverSunnyDrop : Int
+    , soggyWeeksToRot : Int
+    , rotChance : Float
+    , blightRainWeeks : Int
+    , blightChance : Float
+    , greenhouseBlightChance : Float
     }
 
 
@@ -91,6 +126,7 @@ type alias Content =
     , meter : Meter
     , rules : Rules
     , palettes : Dict String Palette
+    , weather : Dict String Weights
     }
 
 
@@ -104,6 +140,14 @@ plantById id content =
 paletteFor : String -> Content -> Palette
 paletteFor seasonId content =
     Dict.get seasonId content.palettes |> Maybe.withDefault defaultPalette
+
+
+{-| The weather weights for a season. An unknown season is always sunny.
+-}
+weightsFor : String -> Content -> Weights
+weightsFor seasonId content =
+    Dict.get seasonId content.weather
+        |> Maybe.withDefault { sunny = 100, drizzle = 0, heavy = 0, frost = 0, gale = 0, snow = 0 }
 
 
 defaultPalette : Palette
@@ -124,6 +168,7 @@ decoder =
         |> andMap (D.field "meter" meterDecoder)
         |> andMap (D.field "rules" rulesDecoder)
         |> andMap (D.field "palettes" (D.dict paletteDecoder))
+        |> andMap (D.field "weather" (D.dict weightsDecoder))
 
 
 andMap : Decoder a -> Decoder (a -> b) -> Decoder b
@@ -146,6 +191,10 @@ plantDecoder =
         |> andMap (D.field "id" D.string)
         |> andMap (D.field "name" D.string)
         |> andMap (D.field "tender" D.bool)
+        |> andMap (D.field "tall" D.bool)
+        |> andMap (D.field "blightProne" D.bool)
+        |> andMap (D.field "frostProof" D.bool)
+        |> andMap (D.field "rotProof" D.bool)
         |> andMap (D.field "sowSeasons" (D.list D.string))
         |> andMap (D.field "stageWeeks" (D.list D.float |> D.andThen fourStages))
         |> andMap (D.field "waterNeed" D.int)
@@ -176,6 +225,17 @@ seasonDecoder =
         |> andMap (D.field "growth" D.float)
 
 
+weightsDecoder : Decoder Weights
+weightsDecoder =
+    D.succeed Weights
+        |> andMap (D.field "sunny" D.int)
+        |> andMap (D.field "drizzle" D.int)
+        |> andMap (D.field "heavy" D.int)
+        |> andMap (D.field "frost" D.int)
+        |> andMap (D.field "gale" D.int)
+        |> andMap (D.field "snow" D.int)
+
+
 paletteDecoder : Decoder Palette
 paletteDecoder =
     D.succeed Palette
@@ -197,6 +257,7 @@ meterDecoder =
         |> andMap (D.field "firstHarvestBonus" D.int)
         |> andMap (D.field "thirsty" D.int)
         |> andMap (D.field "plantDied" D.int)
+        |> andMap (D.field "flattened" D.int)
 
 
 rulesDecoder : Decoder Rules
@@ -215,6 +276,22 @@ rulesDecoder =
         |> andMap (D.field "greenhouseDrop" D.int)
         |> andMap (D.field "windowsillGrowth" D.float)
         |> andMap (D.field "windowsillDrop" D.int)
+        |> andMap (D.field "drizzleWater" D.int)
+        |> andMap (D.field "heavyRainWater" D.int)
+        |> andMap (D.field "snowWater" D.int)
+        |> andMap (D.field "sunnyExtraDrop" D.int)
+        |> andMap (D.field "lastFrostWeek" D.int)
+        |> andMap (D.field "noGaleWeek" D.int)
+        |> andMap (D.field "hardyFrostChance" D.float)
+        |> andMap (D.field "flattenChance" D.float)
+        |> andMap (D.field "coverGrowth" D.float)
+        |> andMap (D.field "coverSunnyWeeks" D.int)
+        |> andMap (D.field "coverSunnyDrop" D.int)
+        |> andMap (D.field "soggyWeeksToRot" D.int)
+        |> andMap (D.field "rotChance" D.float)
+        |> andMap (D.field "blightRainWeeks" D.int)
+        |> andMap (D.field "blightChance" D.float)
+        |> andMap (D.field "greenhouseBlightChance" D.float)
 
 
 colourDecoder : Decoder Color

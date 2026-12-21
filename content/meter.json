@@ -6,5 +6,6 @@
   "sprout": 1,
   "firstHarvestBonus": 2,
   "thirsty": -1,
-  "plantDied": -3
+  "plantDied": -3,
+  "flattened": -2
 }

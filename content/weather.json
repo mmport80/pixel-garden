@@ -1,0 +1,8 @@
+{
+  "late_autumn":  { "sunny": 15, "drizzle": 35, "heavy": 25, "frost": 15, "gale": 10, "snow": 0 },
+  "winter":       { "sunny": 15, "drizzle": 35, "heavy": 20, "frost": 20, "gale": 7,  "snow": 3 },
+  "early_spring": { "sunny": 20, "drizzle": 35, "heavy": 15, "frost": 20, "gale": 10, "snow": 0 },
+  "main_sowing":  { "sunny": 30, "drizzle": 35, "heavy": 15, "frost": 5,  "gale": 15, "snow": 0 },
+  "summer":       { "sunny": 40, "drizzle": 35, "heavy": 15, "frost": 0,  "gale": 10, "snow": 0 },
+  "autumn":       { "sunny": 25, "drizzle": 35, "heavy": 20, "frost": 5,  "gale": 15, "snow": 0 }
+}

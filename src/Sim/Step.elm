@@ -1,15 +1,22 @@
-module Sim.Step exposing (apply, currentSeason, moistureAt, step)
+module Sim.Step exposing (apply, currentSeason, moistureAt, placeAt, step)
 
 {-| The whole simulation. Pure: no ports, no browser packages.
+
+Each week, in order: the weather arrives from last week's forecast, the soil
+dries and gets wet, then each plant is checked for rot, frost, wind and blight,
+and finally it thirsts or grows.
 -}
 
+import Array exposing (Array)
 import Content exposing (Plant, Rules, Season)
 import Dict
 import Sim.Calendar as Calendar
 import Sim.Garden as Garden exposing (Place(..))
 import Sim.Meter as Meter
 import Sim.Plants as Plants
+import Sim.Rng as Rng
 import Sim.State exposing (..)
+import Sim.Weather as Weather exposing (Weather(..))
 
 
 currentSeason : GameState -> Season
@@ -17,16 +24,30 @@ currentSeason s =
     Calendar.seasonFor s.content.seasons s.week
 
 
+placeAt : Place -> GameState -> PlaceState
+placeAt place s =
+    List.drop (Garden.placeIndex place) s.places
+        |> List.head
+        |> Maybe.withDefault { moisture = 0, covered = False, soggyWeeks = 0, coveredSunnyWeeks = 0 }
+
+
 moistureAt : Place -> GameState -> Int
 moistureAt place s =
-    List.drop (Garden.placeIndex place) s.moisture
-        |> List.head
-        |> Maybe.withDefault 0
+    (placeAt place s).moisture
 
 
-setMoisture : Place -> Int -> GameState -> GameState
-setMoisture place n s =
-    { s | moisture = List.indexedMap (\j old -> if j == Garden.placeIndex place then n else old) s.moisture }
+updatePlace : Place -> (PlaceState -> PlaceState) -> GameState -> GameState
+updatePlace place f s =
+    { s | places = List.indexedMap (\j p -> ifIndex j (Garden.placeIndex place) (f p) p) s.places }
+
+
+ifIndex : Int -> Int -> a -> a -> a
+ifIndex j target yes no =
+    if j == target then
+        yes
+
+    else
+        no
 
 
 {-| One simulation tick (a tenth of a second).
@@ -56,6 +77,9 @@ apply action s =
                 ( Can, Just _ ) ->
                     water i s
 
+                ( Fleece, Just _ ) ->
+                    toggleCover i s
+
                 ( Hands, Just (Occupied ps) ) ->
                     harvest i ps s
 
@@ -77,7 +101,7 @@ slotAt i s =
 
 setSlot : Int -> Slot -> GameState -> GameState
 setSlot i slot s =
-    { s | slots = List.indexedMap (\j old -> if j == i then slot else old) s.slots }
+    { s | slots = List.indexedMap (\j old -> ifIndex j i slot old) s.slots }
 
 
 {-| Change the meter and report what actually changed.
@@ -97,7 +121,7 @@ award delta ( s, events ) =
 
 
 
--- WATERING
+-- WATERING AND COVER
 
 
 water : Int -> GameState -> ( GameState, List GameEvent )
@@ -117,7 +141,23 @@ water i s =
         new =
             min cap (moistureAt place s + 1)
     in
-    ( setMoisture place new s, [ BedWatered ] )
+    ( updatePlace place (\p -> { p | moisture = new }) s, [ BedWatered ] )
+
+
+{-| Fleece goes on or off a whole bed. Greenhouse and windowsill have none.
+-}
+toggleCover : Int -> GameState -> ( GameState, List GameEvent )
+toggleCover i s =
+    case Garden.placeOf i of
+        Bed j ->
+            let
+                now =
+                    not (placeAt (Bed j) s).covered
+            in
+            ( updatePlace (Bed j) (\p -> { p | covered = now }) s, [ BedCovered j now ] )
+
+        _ ->
+            ( s, [] )
 
 
 
@@ -136,6 +176,8 @@ sow i plantId s =
                     , readyWeeks = 0
                     , outOfSeason = not (List.member (currentSeason s).id plant.sowSeasons)
                     , regrowsLeft = plant.regrowPicks
+                    , flattened = False
+                    , blighted = False
                     }
             in
             ( setSlot i (Occupied ps) s, [ PlantSown i plant.id ] )
@@ -144,17 +186,27 @@ sow i plantId s =
             ( s, [] )
 
 
+{-| A flattened or blighted crop is worth half. A blighted crop can be picked
+at any stage, and is then cleared, because it would die anyway.
+-}
 harvest : Int -> PlantState -> GameState -> ( GameState, List GameEvent )
 harvest i ps s =
     case Content.plantById ps.plant s.content of
         Just plant ->
-            if Plants.stage plant ps.points == Ready then
+            if ps.blighted || Plants.stage plant ps.points == Ready then
                 let
                     first =
                         not (Dict.member plant.id s.harvests)
 
+                    base =
+                        if ps.flattened || ps.blighted then
+                            max 1 (plant.harvestMeter // 2)
+
+                        else
+                            plant.harvestMeter
+
                     value =
-                        plant.harvestMeter
+                        base
                             + (if first then
                                 s.content.meter.firstHarvestBonus
 
@@ -168,7 +220,7 @@ harvest i ps s =
                         }
 
                     after =
-                        if ps.regrowsLeft > 0 then
+                        if ps.regrowsLeft > 0 && not ps.blighted then
                             -- cut and come again: back to the stage that gives the next pick
                             setSlot i
                                 (Occupied
@@ -197,8 +249,8 @@ harvest i ps s =
 -- THE WEEKLY STEP
 
 
-{-| Moisture lost in one week. Outdoor beds dry only in summer; the greenhouse
-and windowsill dry every week.
+{-| Moisture lost in one week to evaporation. Outdoor beds dry only in summer;
+the greenhouse and windowsill dry every week.
 -}
 weeklyDrop : Rules -> Season -> Place -> Int
 weeklyDrop rules season place =
@@ -217,54 +269,216 @@ weeklyDrop rules season place =
             rules.windowsillDrop
 
 
+rainWater : Rules -> Weather -> Int
+rainWater rules weather =
+    case weather of
+        Drizzle ->
+            rules.drizzleWater
+
+        HeavyRain ->
+            rules.heavyRainWater
+
+        Snow ->
+            rules.snowWater
+
+        _ ->
+            0
+
+
+{-| What one week of weather does to a place's soil.
+-}
+weatherOnPlace : Rules -> Season -> Weather -> Int -> PlaceState -> PlaceState
+weatherOnPlace rules season weather j p =
+    let
+        place =
+            Garden.placeFromIndex j
+
+        outdoorBed =
+            case place of
+                Bed _ ->
+                    True
+
+                _ ->
+                    False
+
+        openBed =
+            outdoorBed && not p.covered
+
+        springOrSummer =
+            List.member season.id [ "early_spring", "main_sowing", "summer" ]
+
+        evaporation =
+            weeklyDrop rules season place
+
+        sunnyDrop =
+            if weather == Sunny && season.id == "summer" && (openBed || place == Greenhouse) then
+                rules.sunnyExtraDrop
+
+            else
+                0
+
+        rain =
+            if openBed then
+                rainWater rules weather
+
+            else
+                0
+
+        coveredSunny =
+            if p.covered && outdoorBed && weather == Sunny && springOrSummer then
+                p.coveredSunnyWeeks + 1
+
+            else
+                0
+
+        -- hot under the fleece: the plants go thirsty
+        heat =
+            if coveredSunny >= rules.coverSunnyWeeks then
+                rules.coverSunnyDrop
+
+            else
+                0
+
+        moisture =
+            max 0 (min rules.maxMoisture (p.moisture - evaporation - sunnyDrop - heat + rain))
+
+        soggy =
+            if moisture >= rules.maxMoisture then
+                p.soggyWeeks + 1
+
+            else
+                0
+    in
+    { p | moisture = moisture, soggyWeeks = soggy, coveredSunnyWeeks = coveredSunny }
+
+
+{-| Everything that is decided for one week, before the plants are checked.
+-}
+type alias WeekCtx =
+    { season : Season
+    , weather : Weather
+    , blightDay : Bool
+
+    -- four random numbers per slot: rot, frost, wind, blight
+    , rolls : Array Float
+    }
+
+
 startWeek : GameState -> ( GameState, List GameEvent )
 startWeek s0 =
     let
         week =
             s0.week + 1
 
+        -- this week's weather is last week's forecast; the one after is rolled now
         s1 =
-            { s0 | week = week, tick = 0, meterDrop = 0 }
-
-        season =
-            currentSeason s1
-
-        s2 =
-            { s1
-                | moisture =
-                    List.indexedMap
-                        (\j m -> max 0 (m - weeklyDrop s1.content.rules season (Garden.placeFromIndex j)))
-                        s1.moisture
+            { s0
+                | week = week
+                , tick = 0
+                , meterDrop = 0
+                , weather = s0.forecast
+                , past = List.take 2 (s0.weather :: s0.past)
             }
 
-        ( slots, slotEvents, deltas ) =
-            s2.slots
-                |> List.indexedMap Tuple.pair
-                |> List.foldl (growSlot s2 season) ( [], [], [] )
+        ( nextForecast, rng1 ) =
+            Weather.roll s1.content (week + 1) (s1.weather :: s1.past) s1.rng
 
+        s2 =
+            { s1 | forecast = nextForecast, rng = rng1 }
+
+        season =
+            currentSeason s2
+
+        rules =
+            s2.content.rules
+
+        rainy =
+            s2.weather == Drizzle || s2.weather == HeavyRain
+
+        rainWeeks =
+            if rainy then
+                s2.rainWeeks + 1
+
+            else
+                0
+
+        mistNow =
+            season.id == "summer" && rainWeeks >= rules.blightRainWeeks
+
+        -- the soil first
         s3 =
-            { s2 | slots = List.reverse slots }
+            { s2
+                | places =
+                    List.indexedMap (weatherOnPlace rules season s2.weather) s2.places
+                , rainWeeks = rainWeeks
+                , mist = mistNow
+            }
 
-        ( s4, events ) =
-            List.foldl award ( s3, WeekStarted week :: slotEvents ) deltas
+        ( rolls, rng2 ) =
+            drawRolls (4 * Garden.slotCount) s3.rng
+
+        s4 =
+            { s3 | rng = rng2 }
+
+        ctx =
+            { season = season
+            , weather = s2.weather
+            , blightDay = s2.mist
+            , rolls = Array.fromList rolls
+            }
+
+        mistEvents =
+            if mistNow && not s2.mist then
+                [ MistRose ]
+
+            else
+                []
+
+        ( slots, slotEvents, deltas ) =
+            s4.slots
+                |> List.indexedMap Tuple.pair
+                |> List.foldl (growSlot s4 ctx) ( [], [], [] )
+
+        s5 =
+            { s4 | slots = List.reverse slots }
+
+        ( s6, events ) =
+            List.foldl award ( s5, WeekStarted week :: (mistEvents ++ slotEvents) ) deltas
 
         ended =
-            week >= s4.content.rules.lastWeek
+            week >= s6.content.rules.lastWeek
     in
     if ended then
-        ( { s4 | finished = True }, events ++ [ YearEnded ] )
+        ( { s6 | finished = True }, events ++ [ YearEnded ] )
 
     else
-        ( s4, events )
+        ( s6, events )
+
+
+{-| Draw `n` numbers in [0, 1), returning the new random state.
+-}
+drawRolls : Int -> Int -> ( List Float, Int )
+drawRolls n rng0 =
+    List.foldl
+        (\_ ( acc, rng ) ->
+            let
+                ( f, rng2 ) =
+                    Rng.float rng
+            in
+            ( f :: acc, rng2 )
+        )
+        ( [], rng0 )
+        (List.range 1 n)
+        |> (\( acc, rng ) -> ( List.reverse acc, rng ))
 
 
 growSlot :
     GameState
-    -> Season
+    -> WeekCtx
     -> ( Int, Slot )
     -> ( List Slot, List GameEvent, List Int )
     -> ( List Slot, List GameEvent, List Int )
-growSlot s season ( i, slot ) ( slots, events, deltas ) =
+growSlot s ctx ( i, slot ) ( slots, events, deltas ) =
     case slot of
         Occupied ps ->
             case Content.plantById ps.plant s.content of
@@ -274,7 +488,7 @@ growSlot s season ( i, slot ) ( slots, events, deltas ) =
                 Just plant ->
                     let
                         ( newSlot, evs, delta ) =
-                            growPlant s season (Garden.placeOf i) i plant ps
+                            growPlant s ctx i plant ps
                     in
                     ( newSlot :: slots, events ++ evs, deltas ++ delta )
 
@@ -282,28 +496,136 @@ growSlot s season ( i, slot ) ( slots, events, deltas ) =
             ( slot :: slots, events, deltas )
 
 
+{-| One plant for one week: the deaths first, then wind and blight, then thirst or growth.
+-}
 growPlant :
     GameState
-    -> Season
-    -> Place
+    -> WeekCtx
     -> Int
     -> Plant
     -> PlantState
     -> ( Slot, List GameEvent, List Int )
-growPlant s season place i plant ps =
+growPlant s ctx i plant ps =
     let
         m =
             s.content.meter
 
-        thirsty =
-            moistureAt place s < plant.waterNeed
-    in
-    if thirsty then
-        if ps.drooped then
-            ( Dead ps.plant, [ PlantDied i ps.plant Thirst ], [ m.plantDied ] )
+        rules =
+            s.content.rules
 
-        else
-            ( Occupied { ps | drooped = True }, [ PlantDrooped i ps.plant ], [ m.thirsty ] )
+        place =
+            Garden.placeOf i
+
+        p =
+            placeAt place s
+
+        roll k =
+            Array.get (i * 4 + k) ctx.rolls |> Maybe.withDefault 0.5
+
+        openBed =
+            case place of
+                Bed _ ->
+                    not p.covered
+
+                _ ->
+                    False
+
+        stageNow =
+            Plants.stage plant ps.points
+
+        seedling =
+            stageNow == Seed || stageNow == Sprout
+
+        thirsty =
+            p.moisture < plant.waterNeed
+
+        fatal =
+            if ps.blighted then
+                Just Blighted
+
+            else if thirsty && ps.drooped then
+                Just Thirst
+
+            else if not plant.rotProof && p.soggyWeeks >= rules.soggyWeeksToRot && seedling && roll 0 < rules.rotChance then
+                Just Rotted
+
+            else if openBed && Weather.isChilly ctx.weather && not plant.frostProof && (plant.tender || (seedling && roll 1 < rules.hardyFrostChance)) then
+                Just Frosted
+
+            else
+                Nothing
+    in
+    case fatal of
+        Just cause ->
+            ( Dead ps.plant, [ PlantDied i ps.plant cause ], [ m.plantDied ] )
+
+        Nothing ->
+            let
+                gale =
+                    ctx.weather == Gale && openBed && plant.tall && not ps.flattened && (stageNow == Mature || stageNow == Ready) && roll 2 < rules.flattenChance
+
+                blightLands =
+                    ctx.blightDay
+                        && plant.blightProne
+                        && place
+                        /= Windowsill
+                        && roll 3
+                        < (if place == Greenhouse then rules.greenhouseBlightChance else rules.blightChance)
+
+                damaged =
+                    { ps
+                        | flattened = ps.flattened || gale
+                        , blighted = ps.blighted || blightLands
+                    }
+
+                damageEvents =
+                    (if gale then
+                        [ PlantFlattened i ps.plant ]
+
+                     else
+                        []
+                    )
+                        ++ (if blightLands then
+                                [ PlantBlighted i ps.plant ]
+
+                            else
+                                []
+                           )
+
+                damageDeltas =
+                    if gale then
+                        [ m.flattened ]
+
+                    else
+                        []
+
+                ( slot, evs, deltas ) =
+                    tend s ctx i plant place p damaged
+            in
+            ( slot, damageEvents ++ evs, damageDeltas ++ deltas )
+
+
+{-| Thirst or growth for a plant that survived the week's damage.
+-}
+tend :
+    GameState
+    -> WeekCtx
+    -> Int
+    -> Plant
+    -> Place
+    -> PlaceState
+    -> PlantState
+    -> ( Slot, List GameEvent, List Int )
+tend s ctx i plant place p ps =
+    let
+        m =
+            s.content.meter
+
+        rules =
+            s.content.rules
+    in
+    if p.moisture < plant.waterNeed then
+        ( Occupied { ps | drooped = True }, [ PlantDrooped i ps.plant ], [ m.thirsty ] )
 
     else
         let
@@ -312,7 +634,7 @@ growPlant s season place i plant ps =
 
             points =
                 min (Plants.pointCap place plant)
-                    (ps.points + Plants.weeklyGrowth s.content.rules place season ps)
+                    (ps.points + Plants.weeklyGrowth rules place p.covered ctx.season ps)
 
             after =
                 Plants.stage plant points
@@ -323,15 +645,15 @@ growPlant s season place i plant ps =
 
                 else
                     0
+
+            grown =
+                { ps | points = points, drooped = False, readyWeeks = readyWeeks }
         in
-        if readyWeeks >= s.content.rules.goneOverWeeks then
+        if readyWeeks >= rules.goneOverWeeks then
             ( Dead ps.plant, [ PlantDied i ps.plant GoneOver ], [ m.plantDied ] )
 
         else if before == Seed && after /= Seed then
-            ( Occupied { ps | points = points, drooped = False, readyWeeks = readyWeeks }
-            , [ PlantSprouted i ps.plant ]
-            , [ m.sprout ]
-            )
+            ( Occupied grown, [ PlantSprouted i ps.plant ], [ m.sprout ] )
 
         else
-            ( Occupied { ps | points = points, drooped = False, readyWeeks = readyWeeks }, [], [] )
+            ( Occupied grown, [], [] )
