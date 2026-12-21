@@ -48,6 +48,7 @@ encode s =
             , ( "bestHarvest", maybeValue (\( id, v ) -> E.list identity [ E.string id, E.int v ]) s.bestHarvest )
             , ( "lastCameo", E.list E.string s.lastCameo )
             , ( "hintsSeen", E.list E.string s.hintsSeen )
+            , ( "pottering", E.bool s.pottering )
             ]
         )
 
@@ -82,7 +83,7 @@ migrate content v =
 
 decoderV4 : Content -> Decoder GameState
 decoderV4 content =
-    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen ->
+    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen pottering ->
         { content = content
         , week = week
         , tick = tick
@@ -105,6 +106,7 @@ decoderV4 content =
         , bestHarvest = bestHarvest
         , lastCameo = lastCameo
         , hintsSeen = hintsSeen
+        , pottering = pottering
         }
     )
         |> andMap (D.field "week" D.int)
@@ -128,6 +130,7 @@ decoderV4 content =
         |> andMap (optionalField "bestHarvest" (D.nullable (D.map2 Tuple.pair (D.index 0 D.string) (D.index 1 D.int))) Nothing)
         |> andMap (optionalField "lastCameo" (D.list D.string) [])
         |> andMap (optionalField "hintsSeen" (D.list D.string) [])
+        |> andMap (optionalField "pottering" D.bool False)
 
 
 {-| A field that older saves do not have.
@@ -192,6 +195,7 @@ fromParts content week tick rng meter meterDrop places slots tool harvests finis
     , bestHarvest = Nothing
     , lastCameo = []
     , hintsSeen = []
+    , pottering = False
     }
 
 

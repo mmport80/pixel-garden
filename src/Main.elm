@@ -150,6 +150,7 @@ type Msg
     | KeyDown String
     | HintPressed
     | NewYear
+    | KeepPotteringPressed
 
 
 msPerTick : Float
@@ -212,6 +213,9 @@ updateGame msg game =
 
         HintPressed ->
             hintPressed game
+
+        KeepPotteringPressed ->
+            runActions [ KeepPottering ] game
 
         NewYear ->
             let
@@ -590,6 +594,9 @@ eventText s e =
         PresentGiven text ->
             Just text
 
+        CakeOut ->
+            Just "There's a cake on the bench"
+
         YearEnded ->
             Just "Happy birthday!"
 
@@ -825,6 +832,13 @@ endingCard scale game =
             , Html.button
                 [ style "font" ("bold " ++ size 7 ++ " monospace")
                 , style "margin-top" (size 14)
+                , style "padding" (size 4)
+                , Html.Events.onClick KeepPotteringPressed
+                ]
+                [ text "Keep pottering" ]
+            , Html.button
+                [ style "font" ("bold " ++ size 7 ++ " monospace")
+                , style "margin-top" (size 8)
                 , style "padding" (size 4)
                 , Html.Events.onClick NewYear
                 ]

@@ -60,15 +60,40 @@ afterWeek s0 =
             presents s1
 
         ( s3, e3 ) =
-            cameos s2
+            cake s2
 
         ( s4, e4 ) =
-            hint s3
+            cameos s3
 
         ( s5, e5 ) =
-            show s4
+            hint s4
+
+        ( s6, e6 ) =
+            show s5
     in
-    ( s5, e1 ++ e2 ++ e3 ++ e4 ++ e5 )
+    ( s6, e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 )
+
+
+{-| A cake on the bench, one week in five, while the meter is 70 or more.
+It is there that week only.
+-}
+cake : GameState -> ( GameState, List GameEvent )
+cake s0 =
+    if s0.meter < 70 then
+        ( s0, [] )
+
+    else
+        let
+            ( roll, rng1 ) =
+                Rng.float s0.rng
+        in
+        ( { s0 | rng = rng1 }
+        , if roll < 0.2 then
+            [ CakeOut ]
+
+          else
+            []
+        )
 
 
 award : Int -> ( GameState, List GameEvent ) -> ( GameState, List GameEvent )

@@ -99,6 +99,9 @@ apply action s =
         Sow i plantId ->
             sow i plantId s
 
+        KeepPottering ->
+            ( { s | finished = False, pottering = True }, [] )
+
 
 slotAt : Int -> GameState -> Maybe Slot
 slotAt i s =
@@ -476,7 +479,7 @@ startWeek s0 =
             Life.afterWeek s6
 
         ended =
-            week >= s7.content.rules.lastWeek
+            week >= s7.content.rules.lastWeek && not s7.pottering
     in
     if ended then
         ( { s7 | finished = True }, events ++ lifeEvents ++ [ YearEnded ] )

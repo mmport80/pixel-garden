@@ -94,6 +94,9 @@ type alias GameState =
     , bestHarvest : Maybe ( String, Int )
     , lastCameo : List String
     , hintsSeen : List String
+
+    -- set by "Keep pottering" after the ending: the year runs on with no story and no Show
+    , pottering : Bool
     }
 
 
@@ -109,6 +112,7 @@ type Action
     = SelectTool Tool
     | TapSlot Int
     | Sow Int String
+    | KeepPottering
 
 
 type GameEvent
@@ -130,6 +134,7 @@ type GameEvent
     | CameoVisited String String
     | HintGiven String
     | PresentGiven String
+    | CakeOut
     | ShowJudged String String
     | YearEnded
 
@@ -168,6 +173,7 @@ new content seed startWeek =
     , bestHarvest = Nothing
     , lastCameo = []
     , hintsSeen = []
+    , pottering = False
     }
 
 

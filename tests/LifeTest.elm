@@ -11,6 +11,7 @@ import Fixtures exposing (content, fresh)
 import Sim.Garden as Garden
 import Sim.Life as Life
 import Sim.Save as Save
+import Sim.Step as Step
 import Sim.State exposing (..)
 import Test exposing (Test, describe, test)
 
@@ -174,6 +175,47 @@ suite =
                         ]
                         ()
             ]
+        , describe "the ending and after"
+            [ test "the year ends on its last week" <|
+                \_ ->
+                    let
+                        ( s, _ ) =
+                            Step.step (endingState False)
+                    in
+                    s.finished |> Expect.equal True
+            , test "keeping pottering runs past the last week" <|
+                \_ ->
+                    let
+                        ( s, _ ) =
+                            Step.step (endingState True)
+                    in
+                    Expect.all
+                        [ \_ -> s.finished |> Expect.equal False
+                        , \_ -> s.week |> Expect.equal 51
+                        ]
+                        ()
+            , test "Keep pottering clears the ending" <|
+                \_ ->
+                    let
+                        ( s, _ ) =
+                            Step.apply KeepPottering (fresh 51 |> (\st -> { st | finished = True }))
+                    in
+                    Expect.all
+                        [ \_ -> s.finished |> Expect.equal False
+                        , \_ -> s.pottering |> Expect.equal True
+                        ]
+                        ()
+            ]
+        , describe "the cake"
+            [ test "no cake while the meter is under 70" <|
+                \_ ->
+                    let
+                        cakes =
+                            List.range 10 19
+                                |> List.concatMap (\w -> Life.afterWeek (fresh w |> (\st -> { st | meter = 60 })) |> Tuple.second)
+                    in
+                    cakes |> List.filter (\e -> e == CakeOut) |> Expect.equal []
+            ]
         , describe "saving"
             [ test "the story and Show state survive a save" <|
                 \_ ->
@@ -280,3 +322,14 @@ isShow e =
 
         _ ->
             False
+
+
+{-| The last week of the year, one tick from the week's end, so one step ends it.
+-}
+endingState : Bool -> GameState
+endingState pottering =
+    let
+        s =
+            fresh 50
+    in
+    { s | week = 50, tick = 3, pottering = pottering }
