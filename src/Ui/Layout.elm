@@ -10,6 +10,7 @@ module Ui.Layout exposing
     , scaleFor
     , slotRect
     , toolButtons
+    , nextWeekButton
     , windowsillWall
     )
 
@@ -90,6 +91,12 @@ toolButtons =
     , ( Hands, { x = 92, y = 276, w = 40, h = 40 } )
     , ( Fleece, { x = 136, y = 276, w = 40, h = 40 } )
     ]
+
+
+{-| The Next week button in the bottom band. -}
+nextWeekButton : Rect
+nextWeekButton =
+    { x = 108, y = 284, w = 66, h = 26 }
 
 
 {-| The seed picker panel, drawn over the garden.

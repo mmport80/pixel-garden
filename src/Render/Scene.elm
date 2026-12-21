@@ -1,4 +1,4 @@
-module Render.Scene exposing (skyColour, view)
+module Render.Scene exposing (Overlay, skyColour, view)
 
 {-| Draws the garden. Plants, soil and the family come from the generated sprite
 sheets (`Render.Sprites`); until a sheet has loaded, that part is drawn with flat
@@ -9,6 +9,7 @@ import Canvas exposing (Renderable, rect, shapes, text, texture)
 import Canvas.Settings exposing (fill)
 import Canvas.Settings.Text as T
 import Color exposing (Color)
+import Dict
 import Content exposing (Palette)
 import Render.Sprites as Sprites exposing (Sprites)
 import Sim.Calendar as Calendar
@@ -19,6 +20,7 @@ import Sim.State exposing (..)
 import Sim.Step as Step
 import Sim.Weather as Weather exposing (Weather(..))
 import Ui.Actors exposing (Figure)
+import Ui.Fx exposing (Particle)
 import Ui.Layout as Layout
 
 
@@ -32,17 +34,221 @@ skyColour s =
     (palette s).sky
 
 
-view : Sprites -> List Figure -> Maybe Int -> GameState -> List Renderable
-view sprites people picker s =
+{-| What the UI adds over the garden: the family, particles, the slots with jobs
+queued, the daylight those jobs have taken, how dark the night is (0 to 1), and
+whether the basket is bouncing.
+-}
+type alias Overlay =
+    { people : List Figure
+    , particles : List Particle
+    , queued : List Int
+    , reserved : Int
+    , night : Float
+    , basketBounce : Bool
+    }
+
+
+view : Sprites -> Overlay -> Maybe Int -> GameState -> List Renderable
+view sprites overlay picker s =
     List.concat
         [ background sprites s
         , List.indexedMap (slotView sprites s) s.slots |> List.concat
-        , family sprites people
+        , jobIcons overlay s
+        , family sprites overlay.people
+        , particlesView overlay.particles
         , weatherView s
+        , nightView overlay.night
         , hud s
         , pickerView picker s
-        , toolbar s
+        , bottomBar overlay s
         ]
+
+
+
+-- JOBS, PARTICLES, NIGHT
+
+
+{-| A little icon at each slot's top-right for the job it needs next, so she can plan
+her daylight. Sowing is left out (every empty slot would show it); a queued slot
+shows three dots instead.
+-}
+jobIcons : Overlay -> GameState -> List Renderable
+jobIcons overlay s =
+    List.range 0 (List.length s.slots - 1)
+        |> List.concatMap
+            (\i ->
+                let
+                    r =
+                        Layout.slotRect i
+
+                    x =
+                        toFloat (r.x + r.w - 9)
+
+                    y =
+                        toFloat r.y + 1
+                in
+                if List.member i overlay.queued then
+                    [ shapes [ fill (Color.rgba 0 0 0 0.45) ] [ rect ( x, y ) 8 5 ]
+                    , shapes [ fill (Color.rgb255 0xFF 0xF6 0xE0) ] [ rect ( x + 1, y + 2 ) 1 1, rect ( x + 3.5, y + 2 ) 1 1, rect ( x + 6, y + 2 ) 1 1 ]
+                    ]
+
+                else
+                    case Step.nextJob s i of
+                        Just SowJob ->
+                            []
+
+                        Just job ->
+                            icon x y job
+
+                        Nothing ->
+                            []
+            )
+
+
+icon : Float -> Float -> Job -> List Renderable
+icon x y job =
+    let
+        px colour cells =
+            shapes [ fill colour ] (List.map (\( a, b ) -> rect ( x + a, y + b ) 1 1) cells)
+
+        plate =
+            shapes [ fill (Color.rgba 0.1 0.08 0.06 0.55) ] [ rect ( x - 1, y - 1 ) 9 9 ]
+    in
+    plate
+        :: (case job of
+                WaterJob ->
+                    [ px (Color.rgb255 0x8F 0xC8 0xF0) [ ( 3, 0 ), ( 3, 1 ), ( 2, 2 ), ( 3, 2 ), ( 4, 2 ), ( 1, 3 ), ( 2, 3 ), ( 3, 3 ), ( 4, 3 ), ( 5, 3 ), ( 1, 4 ), ( 2, 4 ), ( 3, 4 ), ( 4, 4 ), ( 5, 4 ), ( 2, 5 ), ( 3, 5 ), ( 4, 5 ) ]
+                    , px (Color.rgb255 0xE8 0xF6 0xFF) [ ( 2, 3 ) ]
+                    ]
+
+                HarvestJob ->
+                    [ px (Color.rgb255 0xF2 0xC9 0x4C) [ ( 3, 0 ), ( 3, 1 ), ( 0, 2 ), ( 1, 2 ), ( 2, 2 ), ( 3, 2 ), ( 4, 2 ), ( 5, 2 ), ( 6, 2 ), ( 1, 3 ), ( 2, 3 ), ( 3, 3 ), ( 4, 3 ), ( 5, 3 ), ( 2, 4 ), ( 3, 4 ), ( 4, 4 ), ( 1, 5 ), ( 2, 5 ), ( 4, 5 ), ( 5, 5 ), ( 1, 6 ), ( 5, 6 ) ] ]
+
+                ClearJob ->
+                    [ px (Color.rgb255 0xC8 0xBC 0xA8) [ ( 1, 1 ), ( 5, 1 ), ( 2, 2 ), ( 4, 2 ), ( 3, 3 ), ( 2, 4 ), ( 4, 4 ), ( 1, 5 ), ( 5, 5 ) ] ]
+
+                SlugJob ->
+                    [ px (Color.rgb255 0xA8 0x84 0x58) [ ( 1, 4 ), ( 2, 4 ), ( 3, 4 ), ( 4, 4 ), ( 5, 4 ), ( 2, 3 ), ( 3, 3 ), ( 4, 3 ), ( 5, 3 ), ( 5, 2 ), ( 6, 1 ), ( 4, 1 ) ]
+                    , px (Color.rgb255 0x30 0x24 0x18) [ ( 6, 0 ), ( 4, 0 ) ]
+                    ]
+
+                WeedJob ->
+                    [ px (Color.rgb255 0x7C 0xC0 0x50) [ ( 3, 1 ), ( 3, 2 ), ( 3, 3 ), ( 3, 4 ), ( 3, 5 ), ( 1, 2 ), ( 2, 3 ), ( 5, 1 ), ( 4, 2 ), ( 1, 5 ), ( 2, 5 ), ( 4, 5 ), ( 5, 5 ) ] ]
+
+                TendJob _ ->
+                    [ px (Color.rgb255 0xF0 0x9A 0x4A) [ ( 1, 1 ), ( 2, 2 ), ( 3, 3 ), ( 4, 2 ), ( 5, 1 ), ( 1, 2 ), ( 5, 2 ), ( 3, 4 ), ( 2, 5 ), ( 4, 5 ) ] ]
+
+                CoverJob ->
+                    [ px (Color.rgb255 0xF4 0xF4 0xEC) [ ( 1, 1 ), ( 2, 1 ), ( 3, 1 ), ( 4, 1 ), ( 5, 1 ), ( 1, 2 ), ( 2, 2 ), ( 3, 2 ), ( 4, 2 ), ( 5, 2 ), ( 1, 3 ), ( 2, 3 ), ( 3, 3 ), ( 4, 3 ), ( 5, 3 ), ( 1, 4 ), ( 3, 4 ), ( 5, 4 ) ]
+                    , px (Color.rgb255 0xA8 0xC8 0xE8) [ ( 3, 6 ), ( 1, 6 ), ( 5, 6 ) ]
+                    ]
+
+                UncoverJob ->
+                    [ px (Color.rgb255 0xF4 0xF4 0xEC) [ ( 1, 3 ), ( 2, 2 ), ( 3, 1 ), ( 4, 2 ), ( 5, 3 ), ( 2, 3 ), ( 3, 2 ), ( 4, 3 ) ]
+                    , px (Color.rgb255 0xF2 0xC9 0x4C) [ ( 3, 5 ), ( 2, 5 ), ( 4, 5 ) ]
+                    ]
+
+                SowJob ->
+                    []
+           )
+
+
+particlesView : List Particle -> List Renderable
+particlesView ps =
+    ps
+        |> List.filter (\p -> p.delay <= 0)
+        |> List.map (\p -> shapes [ fill p.colour ] [ rect ( toFloat (round p.x), toFloat (round p.y) ) p.size p.size ])
+
+
+{-| The night between weeks: the garden darkens to blue, and stars come out. -}
+nightView : Float -> List Renderable
+nightView dark =
+    if dark <= 0 then
+        []
+
+    else
+        shapes [ fill (Color.rgba 0.06 0.08 0.2 (0.7 * dark)) ] [ rect ( 0, 0 ) 180 320 ]
+            :: (if dark > 0.4 then
+                    [ shapes [ fill (Color.rgba 1 1 0.9 ((dark - 0.4) / 0.6)) ]
+                        (List.map (\( a, b ) -> rect ( a, b ) 1 1)
+                            [ ( 14, 40 ), ( 40, 52 ), ( 71, 38 ), ( 120, 44 ), ( 150, 60 ), ( 168, 36 ), ( 100, 70 ), ( 30, 90 ), ( 160, 100 ), ( 60, 120 ), ( 132, 140 ), ( 20, 160 ) ]
+                        )
+                    ]
+
+                else
+                    []
+               )
+
+
+{-| The bottom band: the basket of harvests, the daylight left as suns, and Next week. -}
+bottomBar : Overlay -> GameState -> List Renderable
+bottomBar overlay s =
+    let
+        total =
+            (Step.currentSeason s).daylight
+
+        left =
+            max 0 (s.daylight - overlay.reserved)
+
+        b =
+            Layout.nextWeekButton
+
+        bounce =
+            if overlay.basketBounce then
+                -1
+
+            else
+                0
+
+        picked =
+            Dict.foldl (\_ n acc -> acc + n) 0 s.harvests
+
+        sun k =
+            let
+                sx =
+                    toFloat (34 + k * 10)
+
+                lit =
+                    k < left
+            in
+            shapes
+                [ fill
+                    (if lit then
+                        Color.rgb255 0xF6 0xCC 0x48
+
+                     else
+                        Color.rgba 1 1 1 0.18
+                    )
+                ]
+                [ rect ( sx + 1, 294 ) 5 7, rect ( sx, 295 ) 7 5, rect ( sx + 3, 292 ) 1 1, rect ( sx + 3, 302 ) 1 1, rect ( sx - 2, 297 ) 1 1, rect ( sx + 8, 297 ) 1 1 ]
+
+        ready =
+            left == 0
+    in
+    [ shapes [ fill (Color.rgb255 0x4A 0x3A 0x2C) ] [ rect ( 0, 274 ) 180 46 ]
+    , shapes [ fill (Color.rgb255 0x6A 0x52 0x3C) ] [ rect ( 0, 274 ) 180 1 ]
+
+    -- the basket
+    , shapes [ fill (Color.rgb255 0xB0 0x84 0x50) ] [ rect ( 6, 292 + bounce ) 18 9 ]
+    , shapes [ fill (Color.rgb255 0x8A 0x62 0x38) ] [ rect ( 6, 295 + bounce ) 18 1, rect ( 6, 298 + bounce ) 18 1 ]
+    , shapes [ fill (Color.rgb255 0xD0 0xA8 0x70) ] [ rect ( 8, 288 + bounce ) 1 4, rect ( 21, 288 + bounce ) 1 4, rect ( 9, 287 + bounce ) 12 1 ]
+    , text [ T.font { size = 7, family = "monospace" }, T.align T.Center, fill (Color.rgb255 0xF4 0xEC 0xD8) ] ( 15, 312 ) (String.fromInt picked)
+    , text [ T.font { size = 6, family = "monospace" }, T.align T.Left, fill (Color.rgb255 0xF4 0xEC 0xD8) ] ( 33, 286 ) "Daylight"
+    ]
+        ++ List.map sun (List.range 0 (total - 1))
+        ++ [ shapes
+                [ fill
+                    (if ready then
+                        Color.rgb255 0xF6 0xCC 0x48
+
+                     else
+                        Color.rgb255 0xE8 0xDC 0xC0
+                    )
+                ]
+                [ rect ( toFloat b.x, toFloat b.y ) (toFloat b.w) (toFloat b.h) ]
+           , shapes [ fill (Color.rgb255 0x2C 0x22 0x18) ] [ rect ( toFloat b.x, toFloat (b.y + b.h - 2) ) (toFloat b.w) 2 ]
+           , text [ T.font { size = 8, family = "monospace" }, T.align T.Center, fill (Color.rgb255 0x2C 0x22 0x18) ] ( toFloat b.x + toFloat b.w / 2, toFloat b.y + 17 ) "Next week"
+           ]
 
 
 
@@ -274,13 +480,6 @@ slotView sprites s i slot =
                                    )
                                 ++ (if ps.blighted then
                                         [ shapes [ fill (Color.rgb255 0x6A 0x3A 0x20) ] [ rect ( x + 5, y + 5 ) 4 3, rect ( x + 14, y + 10 ) 3 4 ] ]
-
-                                    else
-                                        []
-                                   )
-                                -- a small yellow mark: a job is due here
-                                ++ (if Jobs.available s ps then
-                                        [ shapes [ fill (Color.rgb255 0xF2 0xC9 0x4C) ] [ rect ( x + 19, y + 2 ) 4 4 ] ]
 
                                     else
                                         []

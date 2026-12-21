@@ -1,0 +1,233 @@
+module Ui.Fx exposing
+    ( Particle
+    , forGrowth
+    , forHarvestLanding
+    , forJob
+    , rain
+    , tick
+    )
+
+{-| Small particles for the juice in docs/04-core-loop.md: water droplets, soil puffs,
+a crop hopping into the basket, weeds and slugs flung away, sparkles. Presentation
+only, and deterministic: spreads come from the particle's index, not a random seed.
+-}
+
+import Color exposing (Color)
+import Sim.State exposing (Job(..))
+import Ui.Layout as Layout
+
+
+{-| Position and velocity in canvas pixels (per second); gravity pulls down. A
+particle waits `delay` ms before it appears, then lives `ms`.
+-}
+type alias Particle =
+    { x : Float
+    , y : Float
+    , vx : Float
+    , vy : Float
+    , gravity : Float
+    , colour : Color
+    , size : Float
+    , ms : Float
+    , delay : Float
+    }
+
+
+tick : Float -> List Particle -> List Particle
+tick dt =
+    List.filterMap
+        (\p ->
+            if p.delay > 0 then
+                Just { p | delay = p.delay - dt }
+
+            else if p.ms - dt <= 0 then
+                Nothing
+
+            else
+                let
+                    t =
+                        dt / 1000
+                in
+                Just
+                    { p
+                        | x = p.x + p.vx * t
+                        , y = p.y + p.vy * t
+                        , vy = p.vy + p.gravity * t
+                        , ms = p.ms - dt
+                    }
+        )
+
+
+{-| A spread in [-1, 1] from an index, the same every time. -}
+spread : Int -> Float
+spread k =
+    let
+        v =
+            sin (toFloat k * 12.9898) * 43758.5453
+    in
+    (v - toFloat (floor v)) * 2 - 1
+
+
+{-| A particle thrown from one point to land on another after `secs`. -}
+arc : ( Float, Float ) -> ( Float, Float ) -> Float -> Float -> Particle -> Particle
+arc ( x0, y0 ) ( x1, y1 ) secs gravity p =
+    { p
+        | x = x0
+        , y = y0
+        , vx = (x1 - x0) / secs
+        , vy = (y1 - y0 - 0.5 * gravity * secs * secs) / secs
+        , gravity = gravity
+        , ms = secs * 1000
+    }
+
+
+blank : Color -> Float -> Particle
+blank colour size =
+    { x = 0, y = 0, vx = 0, vy = 0, gravity = 0, colour = colour, size = size, ms = 500, delay = 0 }
+
+
+puff : Int -> ( Float, Float ) -> Color -> List Particle
+puff n ( x, y ) colour =
+    List.range 0 (n - 1)
+        |> List.map
+            (\k ->
+                (blank colour 2)
+                    |> (\q ->
+                        { q
+                            | x = x + 6 * spread k
+                        , y = y
+                        , vx = 30 * spread (k + 7)
+                        , vy = -35 - 20 * abs (spread (k + 3))
+                        , gravity = 160
+                        , ms = 450
+                        , delay = toFloat k * 20
+                        }
+                       )
+            )
+
+
+sparkle : Int -> ( Float, Float ) -> Float -> Color -> List Particle
+sparkle n ( x, y ) delay colour =
+    List.range 0 (n - 1)
+        |> List.map
+            (\k ->
+                (blank colour 1)
+                    |> (\q ->
+                        { q
+                            | x = x + 9 * spread (k + 11)
+                        , y = y + 6 * spread (k + 5)
+                        , vy = -14
+                        , ms = 600
+                        , delay = delay + toFloat k * 60
+                        }
+                       )
+            )
+
+
+centre : Int -> ( Float, Float )
+centre slot =
+    let
+        r =
+            Layout.slotRect slot
+    in
+    ( toFloat r.x + toFloat r.w / 2, toFloat r.y + toFloat r.h / 2 )
+
+
+{-| Where the basket sits in the bottom band. -}
+basket : ( Float, Float )
+basket =
+    ( 14, 292 )
+
+
+{-| The particles for C doing a job at a slot; `hand` is where her hands are. -}
+forJob : Job -> Int -> ( Float, Float ) -> Color -> List Particle
+forJob job slot hand produce =
+    let
+        r =
+            Layout.slotRect slot
+
+        ( cx, cy ) =
+            centre slot
+
+        ground =
+            ( cx, toFloat (r.y + r.h - 4) )
+
+        soilBrown =
+            Color.rgb255 0x7B 0x56 0x36
+    in
+    case job of
+        WaterJob ->
+            List.range 0 11
+                |> List.map
+                    (\k ->
+                        arc hand ( cx + 9 * spread k, cy + 6 * spread (k + 4) ) 0.35 260 (blank (Color.rgb255 0x8F 0xC0 0xE8) 1)
+                            |> (\p -> { p | delay = toFloat k * 40 })
+                    )
+
+        SowJob ->
+            puff 6 ground soilBrown
+
+        HarvestJob ->
+            sparkle 6 ( cx, cy ) 0 (Color.rgb255 0xFF 0xF6 0xC0)
+                ++ [ arc ( cx, cy ) basket 0.7 420 (blank produce 3) |> (\p -> { p | delay = 300 }) ]
+
+        WeedJob ->
+            List.range 0 2
+                |> List.map
+                    (\k ->
+                        arc ( cx, cy + 4 ) ( cx - 22 + 6 * spread k, cy + 14 ) 0.45 380 (blank (Color.rgb255 0x5A 0x8A 0x3A) 2)
+                            |> (\p -> { p | delay = toFloat k * 120 })
+                    )
+
+        SlugJob ->
+            List.range 0 2
+                |> List.map
+                    (\k ->
+                        arc ( cx + 5 * spread k, cy + 4 ) ( cx - 18, cy + 16 ) 0.4 380 (blank (Color.rgb255 0x5A 0x48 0x30) 2)
+                            |> (\p -> { p | delay = toFloat k * 160 })
+                    )
+
+        TendJob _ ->
+            sparkle 8 ( cx, cy ) 0 (Color.rgb255 0xFF 0xE8 0x80)
+
+        CoverJob ->
+            puff 8 ( cx, cy ) (Color.rgb255 0xF4 0xF4 0xEC)
+
+        UncoverJob ->
+            puff 8 ( cx, cy ) (Color.rgb255 0xF4 0xF4 0xEC)
+
+        ClearJob ->
+            puff 6 ground (Color.rgb255 0x8A 0x7C 0x6C)
+                ++ [ arc ( cx, cy ) ( cx - 24, cy + 12 ) 0.5 380 (blank (Color.rgb255 0x6A 0x5C 0x4C) 3) ]
+
+
+{-| When the crop lands in the basket: a little burst there. -}
+forHarvestLanding : List Particle
+forHarvestLanding =
+    sparkle 5 basket 1000 (Color.rgb255 0xFF 0xF6 0xC0)
+
+
+{-| A plant that grew a stage overnight sparkles at dawn. -}
+forGrowth : Float -> Int -> List Particle
+forGrowth delay slot =
+    sparkle 5 (centre slot) delay (Color.rgb255 0xD8 0xF0 0x90)
+
+
+{-| Rain across the garden through the night. -}
+rain : Float -> List Particle
+rain heavy =
+    List.range 0 (round (40 * heavy) - 1)
+        |> List.map
+            (\k ->
+                (blank (Color.rgba 0.75 0.85 0.95 0.8) 1)
+                    |> (\q ->
+                        { q
+                            | x = 90 + 100 * spread k
+                        , y = 34 + 10 * spread (k + 3)
+                        , vx = -30
+                        , vy = 260
+                        , ms = 750
+                        , delay = toFloat k * 1300 / (40 * heavy)
+                        }
+                       )
+            )

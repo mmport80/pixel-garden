@@ -1,4 +1,4 @@
-module Sim.Step exposing (apply, currentSeason, moistureAt, nextJob, placeAt, step)
+module Sim.Step exposing (apply, currentSeason, moistureAt, nextJob, placeAt, step, weeksToReady)
 
 {-| The whole simulation. Pure: no ports, no browser packages.
 

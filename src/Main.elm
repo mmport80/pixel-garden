@@ -17,10 +17,12 @@ import Render.Sprites as Sprites exposing (Sprites)
 import Sim.Garden as Garden
 import Sim.Life as Life
 import Sim.Save as Save
-import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Slot(..))
+import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Job(..), Slot(..))
 import Sim.Step as Step
 import Sim.Weather as Weather
+import Sim.Plants as Plants
 import Ui.Actors as Actors exposing (Actors)
+import Ui.Fx as Fx
 import Ui.Layout as Layout
 
 
@@ -79,7 +81,24 @@ type alias Game =
 
     -- counts down to T's next run round the grass while he is visiting
     , tRunMs : Float
+
+    -- jobs she has tapped, waiting for C; the one C is on; effects; the night
+    , queue : List Queued
+    , work : Maybe Work
+    , particles : List Fx.Particle
+    , night : Maybe Float
+    , endWeekAfter : Bool
+    , basketMs : Float
     }
+
+
+type alias Queued =
+    { slot : Int, action : Action, job : Job }
+
+
+type Work
+    = Walking Queued
+    | Doing Queued Float
 
 
 type alias Bubble =
@@ -188,6 +207,12 @@ init value =
                     , actors = Actors.init
                     , bubbles = []
                     , tRunMs = tRunEvery
+                    , queue = []
+                    , work = Nothing
+                    , particles = []
+                    , night = Nothing
+                    , endWeekAfter = False
+                    , basketMs = 0
                     }
                 )
             , Cmd.none
@@ -350,6 +375,9 @@ updateGame msg game =
                 "p" ->
                     ( { game | paused = not game.paused }, Cmd.none )
 
+                "n" ->
+                    pressNextWeek game
+
                 "+" ->
                     if game.dev then
                         ( { game | speed = nextSpeed game.speed }, Cmd.none )
@@ -382,36 +410,30 @@ Otherwise it is a tool button, a garden slot, or nothing.
 -}
 pointer : ( Float, Float ) -> Game -> ( Game, Cmd Msg )
 pointer p game =
-    case game.picker of
-        Just slot ->
-            case pickedCrop p game.state of
-                Just plantId ->
-                    runActions [ Sow slot plantId ] { game | picker = Nothing }
+    if game.night /= Nothing then
+        ( game, Cmd.none )
 
-                Nothing ->
-                    ( { game | picker = Nothing }, Cmd.none )
+    else
+        case game.picker of
+            Just slot ->
+                case pickedCrop p game.state of
+                    Just plantId ->
+                        ( { game | picker = Nothing, queue = game.queue ++ [ { slot = slot, action = Sow slot plantId, job = SowJob } ] }, Cmd.none )
 
-        Nothing ->
-            case List.filter (\( _, r ) -> Layout.hit r p) Layout.toolButtons of
-                ( tool, _ ) :: _ ->
-                    runActions [ SelectTool tool ] game
+                    Nothing ->
+                        ( { game | picker = Nothing }, Cmd.none )
 
-                [] ->
+            Nothing ->
+                if Layout.hit Layout.nextWeekButton p then
+                    pressNextWeek game
+
+                else
                     case slotAt p of
                         Nothing ->
                             ( game, Cmd.none )
 
                         Just i ->
-                            if game.state.tool == State.Seeds then
-                                -- the Seeds tool opens the picker on an empty slot, and does nothing otherwise
-                                if List.drop i game.state.slots |> List.head |> (==) (Just Empty) then
-                                    ( { game | picker = Just i }, Cmd.none )
-
-                                else
-                                    ( game, Cmd.none )
-
-                            else
-                                runActions [ TapSlot i ] game
+                            tapSlot i game
 
 
 slotAt : ( Float, Float ) -> Maybe Int
@@ -500,27 +522,286 @@ frame dt game =
                     game.bubbles
                         |> List.map (\b -> { b | msLeft = b.msLeft - dt })
                         |> List.filter (\b -> b.msLeft > 0)
+                , particles = Fx.tick dt game.particles
+                , basketMs = max 0 (game.basketMs - dt)
             }
     in
-    if game.paused || game.hidden || game.menu /= Nothing || not (List.isEmpty game.dialogue) || game.state.finished then
+    if game.paused || game.hidden || game.menu /= Nothing || game.state.finished then
         ( base, Cmd.none )
 
     else
-        let
-            acc =
-                game.accumulator + min dt 250 * toFloat game.speed
+        base |> nightStep dt |> andThen (work dt)
 
-            ticks =
-                min maxTicksPerFrame (floor (acc / msPerTick))
 
-            ( state, events ) =
-                runTicks ticks ( game.state, [] )
-        in
-        afterEvents events
-            { base
-                | state = state
-                , accumulator = acc - toFloat ticks * msPerTick
-            }
+andThen : (Game -> ( Game, Cmd Msg )) -> ( Game, Cmd Msg ) -> ( Game, Cmd Msg )
+andThen f ( game, cmd ) =
+    let
+        ( game2, cmd2 ) =
+            f game
+    in
+    ( game2, Cmd.batch [ cmd, cmd2 ] )
+
+
+
+-- JOBS AND THE NIGHT (docs/04-core-loop.md)
+
+
+{-| How long C spends doing a job once she is there; the garden changes at the end. -}
+doingMs : Float
+doingMs =
+    750
+
+
+{-| Daylight already promised to queued jobs and the one in hand. -}
+reserved : Game -> Int
+reserved game =
+    List.length game.queue
+        + (case game.work of
+            Just _ ->
+                1
+
+            Nothing ->
+                0
+          )
+
+
+{-| C works through the queue: walk to the slot, do the job (particles while she
+kneels), and only then does the simulation change.
+-}
+work : Float -> Game -> ( Game, Cmd Msg )
+work dt game =
+    let
+        actors0 =
+            game.actors
+    in
+    case game.work of
+        Nothing ->
+            case game.queue of
+                q :: rest ->
+                    ( { game | work = Just (Walking q), queue = rest, actors = { actors0 | c = Actors.walkTo q.slot actors0.c } }, Cmd.none )
+
+                [] ->
+                    if game.endWeekAfter && game.night == Nothing then
+                        ( startNight { game | endWeekAfter = False }, Cmd.none )
+
+                    else
+                        ( game, Cmd.none )
+
+        Just (Walking q) ->
+            if List.isEmpty actors0.c.route then
+                let
+                    c =
+                        actors0.c
+
+                    hand =
+                        ( c.x + 12, c.feet - 10 )
+
+                    produce =
+                        List.drop q.slot game.state.slots
+                            |> List.head
+                            |> Maybe.andThen
+                                (\slot ->
+                                    case slot of
+                                        Occupied ps ->
+                                            Content.plantById ps.plant game.state.content |> Maybe.map .colour
+
+                                        _ ->
+                                            Nothing
+                                )
+                            |> Maybe.withDefault (Color.rgb255 0xE0 0x60 0x40)
+
+                    fx =
+                        Fx.forJob q.job q.slot hand produce
+                            ++ (if q.job == HarvestJob then
+                                    Fx.forHarvestLanding
+
+                                else
+                                    []
+                               )
+                in
+                ( { game
+                    | work = Just (Doing q doingMs)
+                    , actors = { actors0 | c = { c | kneelMs = doingMs, restMs = 1600 } }
+                    , particles = game.particles ++ fx
+                    , basketMs =
+                        if q.job == HarvestJob then
+                            1300
+
+                        else
+                            game.basketMs
+                  }
+                , Cmd.none
+                )
+
+            else
+                ( game, Cmd.none )
+
+        Just (Doing q ms) ->
+            if ms - dt <= 0 then
+                runActions [ q.action ] { game | work = Nothing }
+
+            else
+                ( { game | work = Just (Doing q (ms - dt)) }, Cmd.none )
+
+
+startNight : Game -> Game
+startNight game =
+    { game | night = Just 0, picker = Nothing }
+
+
+{-| The night between weeks: dark by 0.9 s, when the week turns under cover of it;
+dawn by 2.6 s. Plants that grew sparkle at dawn, and rain falls if the week is wet.
+-}
+nightStep : Float -> Game -> ( Game, Cmd Msg )
+nightStep dt game =
+    case game.night of
+        Nothing ->
+            ( game, Cmd.none )
+
+        Just t ->
+            let
+                t2 =
+                    t + dt
+            in
+            if t < nightTurnMs && t2 >= nightTurnMs then
+                let
+                    stages s =
+                        List.map
+                            (\slot ->
+                                case slot of
+                                    Occupied ps ->
+                                        Content.plantById ps.plant s.content |> Maybe.map (\p -> Plants.stage p ps.points)
+
+                                    _ ->
+                                        Nothing
+                            )
+                            s.slots
+
+                    before =
+                        stages game.state
+
+                    ( turned, cmd ) =
+                        runActions [ EndWeek ] { game | night = Just t2 }
+
+                    grown =
+                        List.map2 (/=) before (stages turned.state)
+                            |> List.indexedMap Tuple.pair
+                            |> List.filter (\( i, changed ) -> changed && (List.drop i turned.state.slots |> List.head |> Maybe.map ((/=) Empty) |> Maybe.withDefault False))
+                            |> List.map Tuple.first
+
+                    wet =
+                        case turned.state.weather of
+                            Weather.HeavyRain ->
+                                Fx.rain 1.5
+
+                            Weather.Drizzle ->
+                                Fx.rain 0.7
+
+                            _ ->
+                                []
+                in
+                ( { turned | particles = turned.particles ++ wet ++ List.concatMap (Fx.forGrowth 700) grown }, cmd )
+
+            else if t2 >= nightEndMs then
+                ( { game | night = Nothing }, Cmd.none )
+
+            else
+                ( { game | night = Just t2 }, Cmd.none )
+
+
+nightTurnMs : Float
+nightTurnMs =
+    900
+
+
+nightEndMs : Float
+nightEndMs =
+    2600
+
+
+darkness : Game -> Float
+darkness game =
+    case game.night of
+        Just t ->
+            if t < nightTurnMs then
+                t / nightTurnMs
+
+            else if t < 1300 then
+                1
+
+            else
+                max 0 (1 - (t - 1300) / (nightEndMs - 1300))
+
+        Nothing ->
+            0
+
+
+pressNextWeek : Game -> ( Game, Cmd Msg )
+pressNextWeek game =
+    if game.night /= Nothing then
+        ( game, Cmd.none )
+
+    else if game.work /= Nothing || not (List.isEmpty game.queue) then
+        ( { game | endWeekAfter = True, toast = Just { text = "Next week, once C has finished.", msLeft = 2500 } }, Cmd.none )
+
+    else
+        ( startNight game, Cmd.none )
+
+
+{-| A tap on a slot: queue the job it needs most, open the seed picker for an empty
+slot, or say kindly why there is nothing to do.
+-}
+tapSlot : Int -> Game -> ( Game, Cmd Msg )
+tapSlot i game =
+    let
+        s =
+            game.state
+
+        say text =
+            ( { game | toast = Just { text = text, msLeft = 2500 } }, Cmd.none )
+
+        left =
+            s.daylight - reserved game
+    in
+    case Step.nextJob s i of
+        Just job ->
+            if left <= 0 then
+                say "No daylight left this week. Tap Next week."
+
+            else if job == SowJob then
+                ( { game | picker = Just i }, Cmd.none )
+
+            else
+                ( { game | queue = game.queue ++ [ { slot = i, action = Tend i, job = job } ] }, Cmd.none )
+
+        Nothing ->
+            case List.drop i s.slots |> List.head of
+                Just (Occupied ps) ->
+                    case Content.plantById ps.plant s.content of
+                        Just plant ->
+                            let
+                                w =
+                                    Step.weeksToReady i ps plant s
+                            in
+                            say
+                                (plant.name
+                                    ++ ": doing nicely"
+                                    ++ (if w > 12 then
+                                            "."
+
+                                        else if w <= 1 then
+                                            ", ready in about a week."
+
+                                        else
+                                            ", about " ++ String.fromInt w ++ " weeks to go."
+                                       )
+                                )
+
+                        Nothing ->
+                            ( game, Cmd.none )
+
+                _ ->
+                    ( game, Cmd.none )
 
 
 runTicks : Int -> ( GameState, List GameEvent ) -> ( GameState, List GameEvent )
@@ -539,35 +820,6 @@ runTicks n ( s, evs ) =
 runActions : List Action -> Game -> ( Game, Cmd Msg )
 runActions actions game =
     let
-        -- C walks over to the slot she is working on
-        target =
-            List.filterMap
-                (\a ->
-                    case a of
-                        TapSlot i ->
-                            Just i
-
-                        Sow i _ ->
-                            Just i
-
-                        _ ->
-                            Nothing
-                )
-                actions
-                |> List.reverse
-                |> List.head
-
-        actors0 =
-            game.actors
-
-        walked =
-            case target of
-                Just i ->
-                    { game | actors = { actors0 | c = Actors.walkTo i actors0.c } }
-
-                Nothing ->
-                    game
-
         ( state, events ) =
             List.foldl
                 (\a ( s, evs ) ->
@@ -580,7 +832,7 @@ runActions actions game =
                 ( game.state, [] )
                 actions
     in
-    afterEvents events { walked | state = state }
+    afterEvents events { game | state = state }
 
 
 {-| Events out: toasts, saves and haptics read the list; they never change the sim.
@@ -1145,7 +1397,28 @@ viewGame game =
                 , Html.Events.on "pointerdown"
                     (D.map2 PointerDown (D.field "offsetX" D.float) (D.field "offsetY" D.float))
                 ]
-                (Scene.view game.sprites (Actors.figures game.state.lastCameo game.actors) game.picker game.state)
+                (Scene.view game.sprites
+                    { people = Actors.figures game.state.lastCameo game.actors
+                    , particles = game.particles
+                    , queued =
+                        List.map .slot game.queue
+                            ++ (case game.work of
+                                    Just (Walking q) ->
+                                        [ q.slot ]
+
+                                    Just (Doing q _) ->
+                                        [ q.slot ]
+
+                                    Nothing ->
+                                        []
+                               )
+                    , reserved = reserved game
+                    , night = darkness game
+                    , basketBounce = game.basketMs > 0 && game.basketMs < 300
+                    }
+                    game.picker
+                    game.state
+                )
                 :: toast
                 ++ meterPopView scale game
                 ++ slotPopView scale game
