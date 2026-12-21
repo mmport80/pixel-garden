@@ -92,6 +92,9 @@ apply action s =
                 ( Hands, Just (Dead _) ) ->
                     ( setSlot i Empty s, [ SlotCleared i ] )
 
+                ( Hands, Just Empty ) ->
+                    ( s, [ NothingToPick i ] )
+
                 -- Seeds on an empty slot opens the picker in the UI; the sow is a separate action.
                 _ ->
                     ( s, [] )
@@ -268,10 +271,33 @@ harvest i ps s =
                 award value ( after, [ CropHarvested i plant.id value ] )
 
             else
-                ( s, [] )
+                ( s, [ NotReadyYet i plant.id (weeksToReady i ps plant s) ] )
 
         Nothing ->
             ( s, [] )
+
+
+
+{-| About how many weeks until a plant is ready, at this season's growth rate
+where it stands; only for telling the player, never for the rules.
+-}
+weeksToReady : Int -> PlantState -> Plant -> GameState -> Int
+weeksToReady i ps plant s =
+    let
+        place =
+            Garden.placeOf i
+
+        rate =
+            Plants.weeklyGrowth s.content.rules place (placeAt place s).covered (currentSeason s) ps
+
+        left =
+            Plants.totalPoints plant - ps.points
+    in
+    if rate <= 0 then
+        99
+
+    else
+        max 1 (ceiling (left / rate))
 
 
 

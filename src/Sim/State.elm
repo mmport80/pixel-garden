@@ -126,6 +126,8 @@ type GameEvent
     | PlantBlighted Int String
     | MistRose
     | CropHarvested Int String Int
+    | NotReadyYet Int String Int
+    | NothingToPick Int
     | SlotCleared Int
     | BedWatered
     | BedCovered Int Bool

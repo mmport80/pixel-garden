@@ -78,7 +78,28 @@ weeks n =
 suite : Test
 suite =
     describe "simulation"
-        [ describe "calendar"
+        [ describe "hands always answer"
+            [ test "hands on a growing plant says it isn't ready, with weeks to go" <|
+                \_ ->
+                    let
+                        ( _, events ) =
+                            fresh 6 |> sow 0 "potato" |> withTool Hands |> Step.apply (TapSlot 0)
+                    in
+                    case events of
+                        [ NotReadyYet 0 "potato" w ] ->
+                            Expect.greaterThan 0 w
+
+                        _ ->
+                            Expect.fail ("expected NotReadyYet, got " ++ Debug.toString events)
+            , test "hands on an empty slot says there is nothing to pick" <|
+                \_ ->
+                    fresh 6
+                        |> withTool Hands
+                        |> Step.apply (TapSlot 0)
+                        |> Tuple.second
+                        |> Expect.equal [ NothingToPick 0 ]
+            ]
+        , describe "calendar"
             [ test "week 1 is 1 November" <|
                 \_ -> Calendar.dateLabel 1 |> Expect.equal "1 November"
             , test "week 20 starts on 14 March" <|

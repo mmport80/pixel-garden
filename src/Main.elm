@@ -5,6 +5,7 @@ import Browser.Events as Events
 import Canvas
 import Color
 import Content exposing (Content)
+import Dict
 import Html exposing (Html, div, text)
 import Html.Attributes exposing (style)
 import Html.Events
@@ -67,7 +68,14 @@ type alias Game =
 
     -- the last change to the meter, shown as "+2" by the bar while it fades
     , meterPop : Maybe { delta : Int, msLeft : Float }
+
+    -- small words that float up from a slot after a tap: "+5", "done", "cleared"
+    , slotPops : List SlotPop
     }
+
+
+type alias SlotPop =
+    { slot : Int, text : String, good : Bool, msLeft : Float }
 
 
 type Panel
@@ -164,6 +172,7 @@ init value =
                     , menu = Just homeMenu
                     , sprites = Sprites.empty
                     , meterPop = Nothing
+                    , slotPops = []
                     }
                 )
             , Cmd.none
@@ -433,8 +442,13 @@ frame dt game =
                             Just m
                     )
 
+        slotPops =
+            game.slotPops
+                |> List.map (\sp -> { sp | msLeft = sp.msLeft - dt })
+                |> List.filter (\sp -> sp.msLeft > 0)
+
         base =
-            { game | toast = toast, meterPop = meterPop }
+            { game | toast = toast, meterPop = meterPop, slotPops = slotPops }
     in
     if game.paused || game.hidden || game.menu /= Nothing || not (List.isEmpty game.dialogue) || game.state.finished then
         ( base, Cmd.none )
@@ -551,8 +565,74 @@ afterEvents events game =
 
             else
                 []
+
+        newPops =
+            List.filterMap
+                (\e ->
+                    case e of
+                        CropHarvested i _ v ->
+                            Just { slot = i, text = signed v, good = True, msLeft = meterPopMs }
+
+                        JobDone i _ ->
+                            Just { slot = i, text = "done", good = True, msLeft = meterPopMs }
+
+                        SlotCleared i ->
+                            Just { slot = i, text = "cleared", good = True, msLeft = meterPopMs }
+
+                        NotReadyYet i _ _ ->
+                            Just { slot = i, text = "not yet", good = False, msLeft = meterPopMs }
+
+                        _ ->
+                            Nothing
+                )
+                events
     in
-    ( { game | toast = toast, dialogue = dialogue, meterPop = meterPop }, Cmd.batch (save ++ cmds) )
+    ( { game
+        | toast = toast
+        , dialogue = dialogue
+        , meterPop = meterPop
+        , slotPops = newPops ++ List.filter (\sp -> not (List.any (\n -> n.slot == sp.slot) newPops)) game.slotPops
+      }
+    , Cmd.batch (save ++ cmds)
+    )
+
+
+{-| The words floating up from slots, centred on the slot and rising as they fade. -}
+slotPopView : Float -> Game -> List (Html Msg)
+slotPopView scale game =
+    let
+        px n =
+            String.fromFloat (n * scale) ++ "px"
+
+        one sp =
+            let
+                r =
+                    Layout.slotRect sp.slot
+
+                age =
+                    1 - sp.msLeft / meterPopMs
+            in
+            div
+                [ style "position" "absolute"
+                , style "left" (px (toFloat r.x - 8))
+                , style "width" (px (toFloat r.w + 16))
+                , style "top" (px (toFloat r.y + 4 - 14 * age))
+                , style "text-align" "center"
+                , style "font" ("bold " ++ String.fromFloat (7 * scale) ++ "px monospace")
+                , style "color"
+                    (if sp.good then
+                        "#fff6c0"
+
+                     else
+                        "#e8e4d8"
+                    )
+                , style "text-shadow" "1px 1px 0 black"
+                , style "opacity" (String.fromFloat (min 1 (2.5 * (1 - age))))
+                , style "pointer-events" "none"
+                ]
+                [ text sp.text ]
+    in
+    List.map one game.slotPops
 
 
 meterPopMs : Float
@@ -720,7 +800,32 @@ eventText s e =
             Just "Blight weather coming"
 
         CropHarvested _ id _ ->
-            Just (plantName s id ++ "!")
+            if Dict.get id s.harvests == Just 1 then
+                Just ("First harvest: " ++ plantName s id ++ "!")
+
+            else
+                Just ("Picked: " ++ plantName s id)
+
+        NotReadyYet _ id w ->
+            Just
+                (plantName s id
+                    ++ ": not ready yet, "
+                    ++ (if w > 12 then
+                            "a good while to go"
+
+                        else if w == 1 then
+                            "about a week to go"
+
+                        else
+                            "about " ++ String.fromInt w ++ " weeks to go"
+                       )
+                )
+
+        NothingToPick _ ->
+            Just "Nothing to pick here. Use Seeds to sow."
+
+        SlotCleared _ ->
+            Just "Cleared. Ready to sow again."
 
         CameoVisited name line ->
             Just (name ++ ": " ++ line)
@@ -854,6 +959,7 @@ viewGame game =
                 (Scene.view game.sprites game.picker game.state)
                 :: toast
                 ++ meterPopView scale game
+                ++ slotPopView scale game
                 ++ dialogueBox scale game
                 ++ hintButton scale game
                 ++ menuButton scale game
