@@ -439,7 +439,7 @@ json =
       "name": "Late autumn",
       "firstWeek": 1,
       "lastWeek": 5,
-      "ticksPerWeek": 600,
+      "ticksPerWeek": 400,
       "growth": 0.4
     },
     {
@@ -447,7 +447,7 @@ json =
       "name": "Winter",
       "firstWeek": 6,
       "lastWeek": 18,
-      "ticksPerWeek": 300,
+      "ticksPerWeek": 150,
       "growth": 0.25
     },
     {
@@ -463,7 +463,7 @@ json =
       "name": "Main sowing",
       "firstWeek": 23,
       "lastWeek": 31,
-      "ticksPerWeek": 900,
+      "ticksPerWeek": 1000,
       "growth": 1
     },
     {
@@ -471,7 +471,7 @@ json =
       "name": "Summer",
       "firstWeek": 32,
       "lastWeek": 44,
-      "ticksPerWeek": 900,
+      "ticksPerWeek": 1000,
       "growth": 1.2
     },
     {
@@ -479,7 +479,7 @@ json =
       "name": "Autumn",
       "firstWeek": 45,
       "lastWeek": 51,
-      "ticksPerWeek": 700,
+      "ticksPerWeek": 800,
       "growth": 0.8
     }
   ],

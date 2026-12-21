@@ -1,8 +1,8 @@
 [
-  { "id": "late_autumn",  "name": "Late autumn",  "firstWeek": 1,  "lastWeek": 5,  "ticksPerWeek": 600, "growth": 0.4 },
-  { "id": "winter",       "name": "Winter",       "firstWeek": 6,  "lastWeek": 18, "ticksPerWeek": 300, "growth": 0.25 },
-  { "id": "early_spring", "name": "Early spring", "firstWeek": 19, "lastWeek": 22, "ticksPerWeek": 700, "growth": 0.6 },
-  { "id": "main_sowing",  "name": "Main sowing",  "firstWeek": 23, "lastWeek": 31, "ticksPerWeek": 900, "growth": 1.0 },
-  { "id": "summer",       "name": "Summer",       "firstWeek": 32, "lastWeek": 44, "ticksPerWeek": 900, "growth": 1.2 },
-  { "id": "autumn",       "name": "Autumn",       "firstWeek": 45, "lastWeek": 51, "ticksPerWeek": 700, "growth": 0.8 }
+  {"id": "late_autumn", "name": "Late autumn", "firstWeek": 1, "lastWeek": 5, "ticksPerWeek": 400, "growth": 0.4},
+  {"id": "winter", "name": "Winter", "firstWeek": 6, "lastWeek": 18, "ticksPerWeek": 150, "growth": 0.25},
+  {"id": "early_spring", "name": "Early spring", "firstWeek": 19, "lastWeek": 22, "ticksPerWeek": 700, "growth": 0.6},
+  {"id": "main_sowing", "name": "Main sowing", "firstWeek": 23, "lastWeek": 31, "ticksPerWeek": 1000, "growth": 1.0},
+  {"id": "summer", "name": "Summer", "firstWeek": 32, "lastWeek": 44, "ticksPerWeek": 1000, "growth": 1.2},
+  {"id": "autumn", "name": "Autumn", "firstWeek": 45, "lastWeek": 51, "ticksPerWeek": 800, "growth": 0.8}
 ]

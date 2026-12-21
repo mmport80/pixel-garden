@@ -18,16 +18,16 @@ Each game day is one real-world week of the gardening year, so the year runs 51 
 
 | Season | Weeks | Dates | Real time per week | Growth multiplier | Real time in total |
 | --- | --- | --- | --- | --- | --- |
-| Late autumn | 1 to 5 | 1 Nov to 5 Dec | 60 s | 0.4 | 5 min |
-| Winter | 6 to 18 | 6 Dec to 6 Mar | 30 s | 0.25 | 6.5 min |
+| Late autumn | 1 to 5 | 1 Nov to 5 Dec | 40 s | 0.4 | 3.5 min |
+| Winter | 6 to 18 | 6 Dec to 6 Mar | 15 s | 0.25 | 3.5 min |
 | Early spring | 19 to 22 | 7 Mar to 3 Apr | 70 s | 0.6 | 4.5 min |
-| Main sowing | 23 to 31 | 4 Apr to 5 Jun | 90 s | 1.0 | 13.5 min |
-| Summer | 32 to 44 | 6 Jun to 4 Sep | 90 s | 1.2 | 19.5 min |
-| Autumn | 45 to 51 | 5 Sep to 17 Oct | 70 s | 0.8 | 7 min |
+| Main sowing | 23 to 31 | 4 Apr to 5 Jun | 100 s | 1.0 | 15 min |
+| Summer | 32 to 44 | 6 Jun to 4 Sep | 100 s | 1.2 | 21.5 min |
+| Autumn | 45 to 51 | 5 Sep to 17 Oct | 80 s | 0.8 | 8 min |
 
 - Week *n* starts on 1 November + 7 × (*n* − 1). The date reads “Week of 14 March”. During a birthday week it reads the birthday itself, such as “18 January”.
 - Week 51 starts on 17 October and holds only the birthday ending.
-- Short winter weeks keep the quiet stretch under 7 minutes, and the two winter birthdays break it up. Weeks grow longer as the days lengthen, which matches the Irish daylight she knows.
+- Short winter and late-autumn weeks keep the quiet stretch to about 7 minutes in all, and the winter birthdays break it up; the time saved goes to the busy sowing and summer weeks (changed after the first playtest). Weeks grow longer as the days lengthen, which matches the Irish daylight she knows.
 - All weekly rules (growth, water, frost, cameos) run at the start of each week, with a short dawn fade.
 - Time only passes while the game is open, and pausing stops it completely. Scenes pause the clock while they play.
 
