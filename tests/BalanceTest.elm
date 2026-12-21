@@ -66,11 +66,19 @@ suite =
 
                     Err e ->
                         Expect.fail e
-        , test "a year takes 55 to 65 minutes of garden time" <|
+        , test "a year is about an hour of play" <|
             \_ ->
                 case realContent of
                     Ok c ->
                         let
+                            -- a rough guess at real time: a job (walk, do it, choose the next)
+                            -- and the night between weeks; tuned by playing, not here
+                            secondsPerJob =
+                                10
+
+                            secondsPerNight =
+                                6
+
                             seconds =
                                 c.seasons
                                     |> List.map
@@ -79,14 +87,14 @@ suite =
                                                 weeksInGame =
                                                     min s.lastWeek c.rules.lastWeek - s.firstWeek + 1
                                             in
-                                            toFloat (weeksInGame * s.ticksPerWeek) / 10
+                                            toFloat (weeksInGame * (s.daylight * secondsPerJob + secondsPerNight))
                                         )
                                     |> List.sum
 
                             minutes =
                                 seconds / 60
                         in
-                        if minutes >= 55 && minutes <= 65 then
+                        if minutes >= 40 && minutes <= 75 then
                             Expect.pass
 
                         else
@@ -94,25 +102,24 @@ suite =
 
                     Err e ->
                         Expect.fail e
-        , test "a careful player keeps most of the garden alive" <|
+        , test "a careful gardener keeps most of the garden alive on the daylight she has" <|
             \_ ->
                 withContent
                     (\content ->
                         let
                             runs =
-                                List.map (\seed -> playYear Attentive seed (State.new content seed 1)) seeds
+                                List.map (\seed -> playGardener (State.new content seed 1)) seeds
 
                             lostShare =
                                 List.sum (List.map (\r -> toFloat r.lost / toFloat (max 1 r.sown)) runs) / toFloat (List.length runs)
                         in
-                        -- The spec's target for a careful player is under 15%. This bot loses
-                        -- about 20% (the same over 8 or 24 seeds), so the sanity limit is 25%
-                        -- until the garden is tuned after playtesting.
+                        -- the spec's target for a careful player is under 15%; this gardener
+                        -- loses about 17% (mostly thirst), so 25% is a sanity limit until tuning
                         if lostShare < 0.25 then
                             Expect.pass
 
                         else
-                            Expect.fail ("a careful player loses " ++ String.fromFloat (lostShare * 100) ++ "% of plants")
+                            Expect.fail ("a careful gardener loses " ++ String.fromFloat (lostShare * 100) ++ "% of plants, " ++ Debug.toString (List.foldl (\r acc -> List.foldl addCount acc r.causes) [] runs))
                     )
         , test "a player who never acts still finishes the year above the floor" <|
             \_ ->
@@ -271,6 +278,107 @@ runWeek s0 =
                 go s2 (evs ++ more)
     in
     go s0 []
+
+
+
+-- THE GARDENER: the second-pass loop (docs/04-core-loop.md)
+
+
+{-| Each week she spends her daylight on the most urgent job in the garden, again
+and again, then sows what she can with the hours left, then ends the week.
+-}
+playGardener : GameState -> Stats
+playGardener s0 =
+    let
+        go s stats =
+            if s.finished then
+                { stats | endMeter = s.meter }
+
+            else
+                let
+                    ( tended, tendEvents ) =
+                        tendAll s []
+
+                    ( sown, sowEvents ) =
+                        applyAll (List.concat (sowChores Attentive tended)) tended
+
+                    ( next, weekEvents ) =
+                        Step.apply EndWeek sown
+                in
+                go next (List.foldl count stats (tendEvents ++ sowEvents ++ weekEvents))
+    in
+    go s0 emptyStats
+
+
+tendAll : GameState -> List GameEvent -> ( GameState, List GameEvent )
+tendAll s evs =
+    let
+        best =
+            List.range 0 (Garden.slotCount - 1)
+                |> List.filterMap
+                    (\i ->
+                        Step.nextJob s i
+                            |> Maybe.andThen
+                                (\job ->
+                                    if job == State.SowJob then
+                                        Nothing
+
+                                    else
+                                        Just ( jobRank job, i )
+                                )
+                    )
+                |> List.sort
+                |> List.head
+    in
+    case best of
+        Just ( _, i ) ->
+            if s.daylight <= 0 then
+                ( s, evs )
+
+            else
+                let
+                    ( s2, more ) =
+                        Step.apply (Tend i) s
+                in
+                if s2.daylight == s.daylight then
+                    ( s2, evs ++ more )
+
+                else
+                    tendAll s2 (evs ++ more)
+
+        Nothing ->
+            ( s, evs )
+
+
+jobRank : State.Job -> Int
+jobRank job =
+    case job of
+        State.HarvestJob ->
+            0
+
+        State.WaterJob ->
+            1
+
+        State.CoverJob ->
+            2
+
+        State.SlugJob ->
+            3
+
+        State.ClearJob ->
+            4
+
+        State.WeedJob ->
+            5
+
+        State.TendJob _ ->
+            6
+
+        State.UncoverJob ->
+            7
+
+        State.SowJob ->
+            8
 
 
 

@@ -17,7 +17,7 @@ import Test exposing (Test, describe, test)
 -}
 potato : PlantState
 potato =
-    { plant = "potato", points = 7, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False }
+    { plant = "potato", points = 7, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False, weeds = False, slugs = False }
 
 
 withPotatoAt : Int -> GameState

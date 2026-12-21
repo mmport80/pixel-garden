@@ -85,7 +85,7 @@ placeGrown : Int -> String -> Float -> GameState -> GameState
 placeGrown i plantId points s =
     let
         ps =
-            { plant = plantId, points = points, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False }
+            { plant = plantId, points = points, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False, weeds = False, slugs = False }
     in
     { s | slots = List.indexedMap (\j sl -> ifIndex j i (Occupied ps) sl) s.slots }
 

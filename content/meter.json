@@ -7,5 +7,7 @@
   "firstHarvestBonus": 2,
   "thirsty": -1,
   "plantDied": -3,
-  "flattened": -2
+  "flattened": -2,
+  "weeded": 1,
+  "slugsPicked": 1
 }

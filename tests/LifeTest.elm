@@ -258,7 +258,7 @@ withDrooped : GameState -> GameState
 withDrooped s =
     let
         ps =
-            { plant = "potato", points = 2, drooped = True, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False }
+            { plant = "potato", points = 2, drooped = True, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False, weeds = False, slugs = False }
 
         slots =
             List.indexedMap

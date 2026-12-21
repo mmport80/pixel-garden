@@ -1,4 +1,4 @@
-module Sim.Step exposing (apply, currentSeason, moistureAt, placeAt, step)
+module Sim.Step exposing (apply, currentSeason, moistureAt, nextJob, placeAt, step)
 
 {-| The whole simulation. Pure: no ports, no browser packages.
 
@@ -100,10 +100,37 @@ apply action s =
                     ( s, [] )
 
         Sow i plantId ->
-            sow i plantId s
+            if s.daylight <= 0 then
+                ( s, [ NoDaylight ] )
+
+            else
+                spend (sow i plantId s)
 
         KeepPottering ->
             ( { s | finished = False, pottering = True }, [] )
+
+        Tend i ->
+            if s.daylight <= 0 then
+                ( s, [ NoDaylight ] )
+
+            else
+                case nextJob s i of
+                    Just SowJob ->
+                        -- sowing needs a choice of seed: the UI opens the picker and sends Sow
+                        ( s, [ NothingToDo i ] )
+
+                    Just job ->
+                        spend (doTend i job s)
+
+                    Nothing ->
+                        ( s, [ NothingToDo i ] )
+
+        EndWeek ->
+            if s.finished then
+                ( s, [] )
+
+            else
+                startWeek s
 
 
 slotAt : Int -> GameState -> Maybe Slot
@@ -152,6 +179,140 @@ doJob i ps s =
 -- WATERING AND COVER
 
 
+{-| One hour of daylight for a job that happened (a sow or tend that did nothing costs nothing). -}
+spend : ( GameState, List GameEvent ) -> ( GameState, List GameEvent )
+spend ( s, events ) =
+    if List.isEmpty events then
+        ( s, events )
+
+    else
+        ( { s | daylight = max 0 (s.daylight - 1) }, events )
+
+
+{-| The job a slot needs most, most urgent first (docs/04-core-loop.md). Nothing when
+there is nothing useful to do there.
+-}
+nextJob : GameState -> Int -> Maybe Job
+nextJob s i =
+    let
+        place =
+            Garden.placeOf i
+
+        p =
+            placeAt place s
+
+        bed =
+            case place of
+                Bed _ ->
+                    True
+
+                _ ->
+                    False
+
+        cap =
+            case place of
+                Greenhouse ->
+                    s.content.rules.greenhouseMaxWater
+
+                _ ->
+                    s.content.rules.maxMoisture
+
+        frostComing =
+            Weather.isChilly s.forecast
+
+        -- rain on soil that is already waterlogged: seedlings rot unless the bed is covered
+        rotComing =
+            (s.forecast == Drizzle || s.forecast == HeavyRain) && p.moisture >= s.content.rules.maxMoisture
+    in
+    case slotAt i s of
+        Just (Dead _) ->
+            Just ClearJob
+
+        Just Empty ->
+            Just SowJob
+
+        Just (Occupied ps) ->
+            case Content.plantById ps.plant s.content of
+                Nothing ->
+                    Nothing
+
+                Just plant ->
+                    let
+                        stage =
+                            Plants.stage plant ps.points
+
+                        seedling =
+                            stage == Seed || stage == Sprout
+
+                        exposed =
+                            not plant.frostProof && (plant.tender || seedling)
+
+                        mightRot =
+                            not plant.rotProof && seedling
+                    in
+                    if ps.blighted || stage == Ready then
+                        Just HarvestJob
+
+                    else if ps.slugs then
+                        Just SlugJob
+
+                    else if ps.weeds then
+                        Just WeedJob
+
+                    else if Jobs.available s ps then
+                        plant.job |> Maybe.map TendJob
+
+                    else if bed && not p.covered && ((frostComing && exposed) || (rotComing && mightRot)) then
+                        Just CoverJob
+
+                    else if bed && p.covered && not frostComing && not rotComing then
+                        Just UncoverJob
+
+                    else if p.moisture <= plant.waterNeed && p.moisture < cap then
+                        Just WaterJob
+
+                    else
+                        Nothing
+
+        Nothing ->
+            Nothing
+
+
+doTend : Int -> Job -> GameState -> ( GameState, List GameEvent )
+doTend i job s =
+    let
+        m =
+            s.content.meter
+    in
+    case ( job, slotAt i s ) of
+        ( HarvestJob, Just (Occupied ps) ) ->
+            harvest i ps s
+
+        ( ClearJob, Just (Dead _) ) ->
+            ( setSlot i Empty s, [ SlotCleared i ] )
+
+        ( SlugJob, Just (Occupied ps) ) ->
+            award m.slugsPicked ( setSlot i (Occupied { ps | slugs = False }) s, [ SlugsPicked i ps.plant ] )
+
+        ( WeedJob, Just (Occupied ps) ) ->
+            award m.weeded ( setSlot i (Occupied { ps | weeds = False }) s, [ Weeded i ps.plant ] )
+
+        ( TendJob _, Just (Occupied ps) ) ->
+            doJob i ps s
+
+        ( CoverJob, _ ) ->
+            toggleCover i s
+
+        ( UncoverJob, _ ) ->
+            toggleCover i s
+
+        ( WaterJob, _ ) ->
+            soak i s
+
+        _ ->
+            ( s, [] )
+
+
 water : Int -> GameState -> ( GameState, List GameEvent )
 water i s =
     let
@@ -168,6 +329,36 @@ water i s =
 
         new =
             min cap (moistureAt place s + 1)
+    in
+    ( updatePlace place (\p -> { p | moisture = new }) s, [ BedWatered ] )
+
+
+{-| A proper watering, as a job: the whole place, to the brim in summer when it will
+dry, and to one short of waterlogged otherwise, so watering never causes rot.
+-}
+soak : Int -> GameState -> ( GameState, List GameEvent )
+soak i s =
+    let
+        place =
+            Garden.placeOf i
+
+        cap =
+            case place of
+                Greenhouse ->
+                    s.content.rules.greenhouseMaxWater
+
+                _ ->
+                    s.content.rules.maxMoisture
+
+        target =
+            if (currentSeason s).id == "summer" || place == Greenhouse then
+                cap
+
+            else
+                cap - 1
+
+        new =
+            max (min cap (moistureAt place s + 1)) target
     in
     ( updatePlace place (\p -> { p | moisture = new }) s, [ BedWatered ] )
 
@@ -207,6 +398,8 @@ sow i plantId s =
                     , flattened = False
                     , blighted = False
                     , jobDone = False
+                    , weeds = False
+                    , slugs = False
                     }
             in
             ( setSlot i (Occupied ps) s, [ PlantSown i plant.id ] )
@@ -403,8 +596,17 @@ weatherOnPlace rules season weather j p =
             else
                 0
 
-        moisture =
+        wetted =
             max 0 (min rules.maxMoisture (p.moisture - evaporation - sunnyDrop - heat + rain))
+
+        -- waterlogged soil drains a step in a week without rain, so only a run of
+        -- wet weeks keeps it sodden (and covering a soaked bed lets it drain)
+        moisture =
+            if rain == 0 && outdoorBed && wetted >= rules.maxMoisture then
+                rules.maxMoisture - 1
+
+            else
+                wetted
 
         soggy =
             if moisture >= rules.maxMoisture then
@@ -425,6 +627,10 @@ type alias WeekCtx =
 
     -- four random numbers per slot: rot, frost, wind, blight
     , rolls : Array Float
+
+    -- two more per slot for the small needs: weeds, slugs; and whether it rained
+    , needRolls : Array Float
+    , rainy : Bool
     }
 
 
@@ -476,19 +682,26 @@ startWeek s0 =
                     List.indexedMap (weatherOnPlace rules season s2.weather) s2.places
                 , rainWeeks = rainWeeks
                 , mist = mistNow
+                , daylight = season.daylight
             }
 
         ( rolls, rng2 ) =
             drawRolls (4 * Garden.slotCount) s3.rng
 
+        -- drawn after the others, so the frost, wind and blight odds are as before
+        ( needRolls, rng3 ) =
+            drawRolls (2 * Garden.slotCount) rng2
+
         s4 =
-            { s3 | rng = rng2 }
+            { s3 | rng = rng3 }
 
         ctx =
             { season = season
             , weather = s2.weather
             , blightDay = s2.mist
             , rolls = Array.fromList rolls
+            , needRolls = Array.fromList needRolls
+            , rainy = rainy
             }
 
         mistEvents =
@@ -716,9 +929,41 @@ tend s ctx i plant place p ps =
             before =
                 Plants.stage plant ps.points
 
+            needRoll k =
+                Array.get (i * 2 + k) ctx.needRolls |> Maybe.withDefault 0.5
+
+            bed =
+                case place of
+                    Bed _ ->
+                        True
+
+                    _ ->
+                        False
+
+            -- weeds halve growth and slugs nibble it, until she deals with them
+            growth =
+                Plants.weeklyGrowth rules place p.covered ctx.season ps
+                    * (if ps.weeds then
+                        rules.weedGrowth
+
+                       else
+                        1
+                      )
+                    - (if ps.slugs then
+                        rules.slugBite
+
+                       else
+                        0
+                      )
+
             points =
-                min (Plants.pointCap place plant)
-                    (ps.points + Plants.weeklyGrowth rules place p.covered ctx.season ps)
+                clamp 0 (Plants.pointCap place plant) (ps.points + growth)
+
+            weeds =
+                ps.weeds || (bed && ctx.season.growth >= rules.weedMinGrowth && needRoll 0 < rules.weedChance)
+
+            slugs =
+                ps.slugs || (bed && ctx.rainy && (plant.slugProne || before == Seed || before == Sprout) && needRoll 1 < rules.slugChance)
 
             after =
                 Plants.stage plant points
@@ -731,7 +976,7 @@ tend s ctx i plant place p ps =
                     0
 
             grown =
-                { ps | points = points, drooped = False, readyWeeks = readyWeeks }
+                { ps | points = points, drooped = False, readyWeeks = readyWeeks, weeds = weeds, slugs = slugs }
         in
         if readyWeeks >= rules.goneOverWeeks then
             ( Dead ps.plant, [ PlantDied i ps.plant GoneOver ], [ m.plantDied ] )

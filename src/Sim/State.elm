@@ -3,6 +3,7 @@ module Sim.State exposing
     , DeathCause(..)
     , GameEvent(..)
     , GameState
+    , Job(..)
     , PlaceState
     , PlantState
     , Slot(..)
@@ -13,6 +14,7 @@ module Sim.State exposing
 
 import Content exposing (Content)
 import Dict exposing (Dict)
+import Sim.Calendar as Calendar
 import Sim.Garden as Garden
 import Sim.Rng as Rng
 import Sim.Weather as Weather exposing (Weather)
@@ -43,6 +45,10 @@ type alias PlantState =
     , flattened : Bool
     , blighted : Bool
     , jobDone : Bool
+
+    -- small needs: weeds slow growth, slugs nibble it (docs/04-core-loop.md)
+    , weeds : Bool
+    , slugs : Bool
     }
 
 
@@ -97,7 +103,23 @@ type alias GameState =
 
     -- set by "Keep pottering" after the ending: the year runs on with no story and no Show
     , pottering : Bool
+
+    -- jobs left this week; each job takes one hour of daylight
+    , daylight : Int
     }
+
+
+{-| The job a slot needs most, in the order of docs/04-core-loop.md. -}
+type Job
+    = HarvestJob
+    | ClearJob
+    | SlugJob
+    | WeedJob
+    | TendJob String
+    | CoverJob
+    | UncoverJob
+    | WaterJob
+    | SowJob
 
 
 type DeathCause
@@ -113,6 +135,9 @@ type Action
     | TapSlot Int
     | Sow Int String
     | KeepPottering
+      -- the second-pass loop: do a slot's job (one hour of daylight), or end the week
+    | Tend Int
+    | EndWeek
 
 
 type GameEvent
@@ -128,6 +153,10 @@ type GameEvent
     | CropHarvested Int String Int
     | NotReadyYet Int String Int
     | NothingToPick Int
+    | NoDaylight
+    | NothingToDo Int
+    | Weeded Int String
+    | SlugsPicked Int String
     | SlotCleared Int
     | BedWatered
     | BedCovered Int Bool
@@ -176,6 +205,7 @@ new content seed startWeek =
     , lastCameo = []
     , hintsSeen = []
     , pottering = False
+    , daylight = (Calendar.seasonFor content.seasons startWeek).daylight
     }
 
 

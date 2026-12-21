@@ -181,7 +181,8 @@ json =
       "regrowPicks": 99,
       "regrowPoints": 1,
       "neverOver": false,
-      "colour": "#3F6A3A"
+      "colour": "#3F6A3A",
+      "slugProne": true
     },
     {
       "id": "pea",
@@ -256,7 +257,8 @@ json =
       "regrowPoints": 0,
       "neverOver": false,
       "colour": "#9A2A4A",
-      "job": "thin_out"
+      "job": "thin_out",
+      "slugProne": true
     },
     {
       "id": "lettuce",
@@ -282,7 +284,8 @@ json =
       "regrowPicks": 2,
       "regrowPoints": 2,
       "neverOver": false,
-      "colour": "#8AD06A"
+      "colour": "#8AD06A",
+      "slugProne": true
     },
     {
       "id": "chard",
@@ -307,7 +310,8 @@ json =
       "regrowPicks": 3,
       "regrowPoints": 3,
       "neverOver": false,
-      "colour": "#E0507A"
+      "colour": "#E0507A",
+      "slugProne": true
     },
     {
       "id": "sunflower",
@@ -441,7 +445,8 @@ json =
       "lastWeek": 5,
       "ticksPerWeek": 400,
       "growth": 0.4,
-      "indoorDrying": false
+      "indoorDrying": false,
+      "daylight": 3
     },
     {
       "id": "winter",
@@ -450,7 +455,8 @@ json =
       "lastWeek": 18,
       "ticksPerWeek": 150,
       "growth": 0.25,
-      "indoorDrying": false
+      "indoorDrying": false,
+      "daylight": 2
     },
     {
       "id": "early_spring",
@@ -459,7 +465,8 @@ json =
       "lastWeek": 22,
       "ticksPerWeek": 700,
       "growth": 0.6,
-      "indoorDrying": true
+      "indoorDrying": true,
+      "daylight": 4
     },
     {
       "id": "main_sowing",
@@ -468,7 +475,8 @@ json =
       "lastWeek": 31,
       "ticksPerWeek": 1000,
       "growth": 1,
-      "indoorDrying": true
+      "indoorDrying": true,
+      "daylight": 6
     },
     {
       "id": "summer",
@@ -477,7 +485,8 @@ json =
       "lastWeek": 44,
       "ticksPerWeek": 1000,
       "growth": 1.2,
-      "indoorDrying": true
+      "indoorDrying": true,
+      "daylight": 7
     },
     {
       "id": "autumn",
@@ -486,7 +495,8 @@ json =
       "lastWeek": 51,
       "ticksPerWeek": 800,
       "growth": 0.8,
-      "indoorDrying": true
+      "indoorDrying": true,
+      "daylight": 5
     }
   ],
   "meter": {
@@ -498,7 +508,9 @@ json =
     "firstHarvestBonus": 2,
     "thirsty": -1,
     "plantDied": -3,
-    "flattened": -2
+    "flattened": -2,
+    "weeded": 1,
+    "slugsPicked": 1
   },
   "rules": {
     "startMoisture": 2,
@@ -529,7 +541,12 @@ json =
     "rotChance": 0.25,
     "blightRainWeeks": 2,
     "blightChance": 0.4,
-    "greenhouseBlightChance": 0.1
+    "greenhouseBlightChance": 0.1,
+    "weedChance": 0.2,
+    "weedMinGrowth": 0.6,
+    "weedGrowth": 0.5,
+    "slugChance": 0.35,
+    "slugBite": 0.5
   },
   "palettes": {
     "late_autumn": {

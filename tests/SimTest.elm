@@ -159,7 +159,7 @@ suite =
                             Step.currentSeason s
 
                         ps =
-                            { plant = "potato", points = 0, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False }
+                            { plant = "potato", points = 0, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False, weeds = False, slugs = False }
                     in
                     Expect.all
                         [ \_ -> Plants.weeklyGrowth s.content.rules (Bed 0) False season ps |> Expect.within (Expect.Absolute 0.0001) 0.4
@@ -341,7 +341,7 @@ suite =
                         near =
                             fresh 6
                                 |> sow 19 "potato"
-                                |> (\s -> { s | slots = List.indexedMap (\i sl -> if i == 19 then Occupied { plant = "potato", points = 9.9, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False } else sl) s.slots })
+                                |> (\s -> { s | slots = List.indexedMap (\i sl -> if i == 19 then Occupied { plant = "potato", points = 9.9, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False, weeds = False, slugs = False } else sl) s.slots })
                                 |> (\s -> { s | places = List.indexedMap (\j p -> if j == 6 then { p | moisture = 4 } else p) s.places })
 
                         ( after, _ ) =
@@ -402,7 +402,7 @@ suite =
                                 , \_ -> List.length s.slots |> Expect.equal Garden.slotCount
                                 , \_ ->
                                     slotAt 0 s
-                                        |> Expect.equal (Occupied { plant = "potato", points = 2, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False })
+                                        |> Expect.equal (Occupied { plant = "potato", points = 2, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0, flattened = False, blighted = False, jobDone = False, weeds = False, slugs = False })
                                 ]
                                 ()
 

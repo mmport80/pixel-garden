@@ -45,6 +45,9 @@ type alias Plant =
     , neverOver : Bool
     , colour : Color
     , job : Maybe String
+
+    -- slugs come for it after wet weeks (seedlings of any crop are at risk too)
+    , slugProne : Bool
     }
 
 
@@ -58,6 +61,9 @@ type alias Season =
 
     -- whether the greenhouse and windowsill dry out this season (not in the cold months)
     , indoorDrying : Bool
+
+    -- jobs she can do in a week (docs/04-core-loop.md)
+    , daylight : Int
     }
 
 
@@ -94,6 +100,8 @@ type alias Meter =
     , thirsty : Int
     , plantDied : Int
     , flattened : Int
+    , weeded : Int
+    , slugsPicked : Int
     }
 
 
@@ -127,6 +135,13 @@ type alias Rules =
     , blightRainWeeks : Int
     , blightChance : Float
     , greenhouseBlightChance : Float
+
+    -- small needs between sowing and harvest (docs/04-core-loop.md)
+    , weedChance : Float
+    , weedMinGrowth : Float
+    , weedGrowth : Float
+    , slugChance : Float
+    , slugBite : Float
     }
 
 
@@ -336,6 +351,7 @@ plantDecoder =
         |> andMap (D.field "neverOver" D.bool)
         |> andMap (D.field "colour" colourDecoder)
         |> andMap (D.maybe (D.field "job" D.string))
+        |> andMap (fieldOr "slugProne" D.bool False)
 
 
 fourStages : List Float -> Decoder (List Float)
@@ -357,6 +373,7 @@ seasonDecoder =
         |> andMap (D.field "ticksPerWeek" D.int)
         |> andMap (D.field "growth" D.float)
         |> andMap (D.oneOf [ D.field "indoorDrying" D.bool, D.succeed True ])
+        |> andMap (D.oneOf [ D.field "daylight" D.int, D.succeed 5 ])
 
 
 weightsDecoder : Decoder Weights
@@ -392,6 +409,8 @@ meterDecoder =
         |> andMap (D.field "thirsty" D.int)
         |> andMap (D.field "plantDied" D.int)
         |> andMap (D.field "flattened" D.int)
+        |> andMap (fieldOr "weeded" D.int 0)
+        |> andMap (fieldOr "slugsPicked" D.int 0)
 
 
 rulesDecoder : Decoder Rules
@@ -426,6 +445,17 @@ rulesDecoder =
         |> andMap (D.field "blightRainWeeks" D.int)
         |> andMap (D.field "blightChance" D.float)
         |> andMap (D.field "greenhouseBlightChance" D.float)
+        |> andMap (fieldOr "weedChance" D.float 0)
+        |> andMap (fieldOr "weedMinGrowth" D.float 0.6)
+        |> andMap (fieldOr "weedGrowth" D.float 0.5)
+        |> andMap (fieldOr "slugChance" D.float 0)
+        |> andMap (fieldOr "slugBite" D.float 0.5)
+
+
+{-| A field added after the first content files; older files and test fixtures go without. -}
+fieldOr : String -> Decoder a -> a -> Decoder a
+fieldOr name dec default =
+    D.oneOf [ D.field name dec, D.succeed default ]
 
 
 colourDecoder : Decoder Color

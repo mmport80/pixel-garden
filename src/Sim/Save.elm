@@ -12,6 +12,7 @@ import Content exposing (Content)
 import Dict exposing (Dict)
 import Json.Decode as D exposing (Decoder)
 import Json.Encode as E
+import Sim.Calendar as Calendar
 import Sim.Garden as Garden
 import Sim.State exposing (..)
 import Sim.Weather as Weather exposing (Weather(..))
@@ -49,6 +50,7 @@ encode s =
             , ( "lastCameo", E.list E.string s.lastCameo )
             , ( "hintsSeen", E.list E.string s.hintsSeen )
             , ( "pottering", E.bool s.pottering )
+            , ( "daylight", E.int s.daylight )
             ]
         )
 
@@ -83,7 +85,7 @@ migrate content v =
 
 decoderV4 : Content -> Decoder GameState
 decoderV4 content =
-    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen pottering ->
+    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen pottering daylight ->
         { content = content
         , week = week
         , tick = tick
@@ -107,6 +109,7 @@ decoderV4 content =
         , lastCameo = lastCameo
         , hintsSeen = hintsSeen
         , pottering = pottering
+        , daylight = Maybe.withDefault (Calendar.seasonFor content.seasons week).daylight daylight
         }
     )
         |> andMap (D.field "week" D.int)
@@ -131,6 +134,7 @@ decoderV4 content =
         |> andMap (optionalField "lastCameo" (D.list D.string) [])
         |> andMap (optionalField "hintsSeen" (D.list D.string) [])
         |> andMap (optionalField "pottering" D.bool False)
+        |> andMap (optionalField "daylight" (D.map Just D.int) Nothing)
 
 
 {-| A field that older saves do not have.
@@ -196,6 +200,7 @@ fromParts content week tick rng meter meterDrop places slots tool harvests finis
     , lastCameo = []
     , hintsSeen = []
     , pottering = False
+    , daylight = (Calendar.seasonFor content.seasons week).daylight
     }
 
 
@@ -323,6 +328,8 @@ encodeSlot slot =
                 , ( "flattened", E.bool ps.flattened )
                 , ( "blighted", E.bool ps.blighted )
                 , ( "jobDone", E.bool ps.jobDone )
+                , ( "weeds", E.bool ps.weeds )
+                , ( "slugs", E.bool ps.slugs )
                 ]
 
 
@@ -338,6 +345,8 @@ plantStateDecoder =
         |> andMap (boolOr "flattened" False)
         |> andMap (boolOr "blighted" False)
         |> andMap (boolOr "jobDone" False)
+        |> andMap (boolOr "weeds" False)
+        |> andMap (boolOr "slugs" False)
 
 
 slotDecoder : Decoder Slot

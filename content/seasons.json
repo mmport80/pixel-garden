@@ -1,8 +1,8 @@
 [
-  {"id": "late_autumn", "name": "Late autumn", "firstWeek": 1, "lastWeek": 5, "ticksPerWeek": 400, "growth": 0.4, "indoorDrying": false},
-  {"id": "winter", "name": "Winter", "firstWeek": 6, "lastWeek": 18, "ticksPerWeek": 150, "growth": 0.25, "indoorDrying": false},
-  {"id": "early_spring", "name": "Early spring", "firstWeek": 19, "lastWeek": 22, "ticksPerWeek": 700, "growth": 0.6, "indoorDrying": true},
-  {"id": "main_sowing", "name": "Main sowing", "firstWeek": 23, "lastWeek": 31, "ticksPerWeek": 1000, "growth": 1.0, "indoorDrying": true},
-  {"id": "summer", "name": "Summer", "firstWeek": 32, "lastWeek": 44, "ticksPerWeek": 1000, "growth": 1.2, "indoorDrying": true},
-  {"id": "autumn", "name": "Autumn", "firstWeek": 45, "lastWeek": 51, "ticksPerWeek": 800, "growth": 0.8, "indoorDrying": true}
+  {"id": "late_autumn", "name": "Late autumn", "firstWeek": 1, "lastWeek": 5, "ticksPerWeek": 400, "growth": 0.4, "indoorDrying": false, "daylight": 3},
+  {"id": "winter", "name": "Winter", "firstWeek": 6, "lastWeek": 18, "ticksPerWeek": 150, "growth": 0.25, "indoorDrying": false, "daylight": 2},
+  {"id": "early_spring", "name": "Early spring", "firstWeek": 19, "lastWeek": 22, "ticksPerWeek": 700, "growth": 0.6, "indoorDrying": true, "daylight": 4},
+  {"id": "main_sowing", "name": "Main sowing", "firstWeek": 23, "lastWeek": 31, "ticksPerWeek": 1000, "growth": 1.0, "indoorDrying": true, "daylight": 6},
+  {"id": "summer", "name": "Summer", "firstWeek": 32, "lastWeek": 44, "ticksPerWeek": 1000, "growth": 1.2, "indoorDrying": true, "daylight": 7},
+  {"id": "autumn", "name": "Autumn", "firstWeek": 45, "lastWeek": 51, "ticksPerWeek": 800, "growth": 0.8, "indoorDrying": true, "daylight": 5}
 ]
