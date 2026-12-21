@@ -366,14 +366,35 @@ hud s =
             else
                 "Week of " ++ Calendar.dateLabel s.week
 
+        -- the bar runs from the floor to the ceiling, brown when low, amber, then green
+        floorV =
+            s.content.meter.floor
+
+        ceilingV =
+            s.content.meter.ceiling
+
         meterW =
-            toFloat (s.meter - 10) / 90 * 110
+            toFloat (s.meter - floorV) / toFloat (max 1 (ceilingV - floorV)) * 80
+
+        third =
+            (ceilingV - floorV) // 3
+
+        meterColour =
+            if s.meter < floorV + third then
+                Color.rgb255 0xA8 0x6A 0x3E
+
+            else if s.meter < floorV + 2 * third then
+                Color.rgb255 0xE0 0xB0 0x40
+
+            else
+                Color.rgb255 0x7C 0xC0 0x50
     in
     [ shapes [ fill (Color.rgba 0 0 0 0.35) ] [ rect ( 0, 0 ) 180 30 ]
     , text [ T.font { size = 8, family = "monospace" }, T.align T.Left ] ( 6, 12 ) label
     , text [ T.font { size = 8, family = "monospace" }, T.align T.Right ] ( 174, 12 ) season.name
-    , shapes [ fill (Color.rgb255 0x30 0x30 0x30) ] [ rect ( 8, 18 ) 110 6 ]
-    , shapes [ fill (Color.rgb255 0xE0 0x50 0x60) ] [ rect ( 8, 18 ) meterW 6 ]
+    , shapes [ fill (Color.rgb255 0x30 0x30 0x30) ] [ rect ( 8, 18 ) 80 6 ]
+    , shapes [ fill meterColour ] [ rect ( 8, 18 ) meterW 6 ]
+    , text [ T.font { size = 8, family = "monospace" }, T.align T.Left ] ( 91, 24 ) (String.fromInt s.meter)
     , text [ T.font { size = 6, family = "monospace" }, T.align T.Right ] ( 174, 26 ) ("next: " ++ Weather.label s.forecast)
     ]
 

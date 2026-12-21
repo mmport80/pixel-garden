@@ -64,6 +64,9 @@ type alias Game =
 
     -- the sprite sheets, as they finish loading
     , sprites : Sprites
+
+    -- the last change to the meter, shown as "+2" by the bar while it fades
+    , meterPop : Maybe { delta : Int, msLeft : Float }
     }
 
 
@@ -160,6 +163,7 @@ init value =
                     , dialogue = []
                     , menu = Just homeMenu
                     , sprites = Sprites.empty
+                    , meterPop = Nothing
                     }
                 )
             , Cmd.none
@@ -417,8 +421,20 @@ frame dt game =
                             Just t
                     )
 
+        meterPop =
+            game.meterPop
+                |> Maybe.map (\m -> { m | msLeft = m.msLeft - dt })
+                |> Maybe.andThen
+                    (\m ->
+                        if m.msLeft <= 0 then
+                            Nothing
+
+                        else
+                            Just m
+                    )
+
         base =
-            { game | toast = toast }
+            { game | toast = toast, meterPop = meterPop }
     in
     if game.paused || game.hidden || game.menu /= Nothing || not (List.isEmpty game.dialogue) || game.state.finished then
         ( base, Cmd.none )
@@ -499,6 +515,19 @@ afterEvents events game =
         reasons =
             List.filterMap (eventText game.state) events |> List.take 3
 
+        -- changes close together add up, so a busy moment reads as one number
+        meterPop =
+            if net == 0 then
+                game.meterPop
+
+            else
+                case game.meterPop of
+                    Just m ->
+                        Just { delta = m.delta + net, msLeft = meterPopMs }
+
+                    Nothing ->
+                        Just { delta = net, msLeft = meterPopMs }
+
         toast =
             if List.isEmpty reasons then
                 game.toast
@@ -523,7 +552,47 @@ afterEvents events game =
             else
                 []
     in
-    ( { game | toast = toast, dialogue = dialogue }, Cmd.batch (save ++ cmds) )
+    ( { game | toast = toast, dialogue = dialogue, meterPop = meterPop }, Cmd.batch (save ++ cmds) )
+
+
+meterPopMs : Float
+meterPopMs =
+    1800
+
+
+{-| "+2" in green or "-1" in red beside the meter, drifting up as it fades. -}
+meterPopView : Float -> Game -> List (Html Msg)
+meterPopView scale game =
+    case game.meterPop of
+        Just m ->
+            let
+                age =
+                    1 - m.msLeft / meterPopMs
+
+                px n =
+                    String.fromFloat (n * scale) ++ "px"
+            in
+            [ div
+                [ style "position" "absolute"
+                , style "left" (px 102)
+                , style "top" (px (9 - 6 * age))
+                , style "font" ("bold " ++ String.fromFloat (8 * scale) ++ "px monospace")
+                , style "color"
+                    (if m.delta > 0 then
+                        "#b8f07a"
+
+                     else
+                        "#ff8a7a"
+                    )
+                , style "text-shadow" "1px 1px 0 black"
+                , style "opacity" (String.fromFloat (min 1 (2.5 * (1 - age))))
+                , style "pointer-events" "none"
+                ]
+                [ text (signed m.delta) ]
+            ]
+
+        Nothing ->
+            []
 
 
 {-| Lines a game event puts in the conversation box.
@@ -784,6 +853,7 @@ viewGame game =
                 ]
                 (Scene.view game.sprites game.picker game.state)
                 :: toast
+                ++ meterPopView scale game
                 ++ dialogueBox scale game
                 ++ hintButton scale game
                 ++ menuButton scale game
