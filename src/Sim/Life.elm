@@ -1,4 +1,4 @@
-module Sim.Life exposing (Judgement, afterWeek, beats, judge, topHint)
+module Sim.Life exposing (Judgement, afterWeek, beats, checkRequests, judge, topHint)
 
 {-| The parts of the year that are not plants or weather: story beats,
 presents, cameo visits, hints and the Garden Show.
@@ -71,8 +71,118 @@ afterWeek s0 =
 
         ( s6, e6 ) =
             show s5
+
+        ( s7, e7 ) =
+            askRequests s6
+
+        ( s8, e8 ) =
+            checkRequests s7
     in
-    ( s6, e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 )
+    ( s8, e1 ++ e2 ++ e3 ++ e4 ++ e5 ++ e6 ++ e7 ++ e8 )
+
+
+{-| A request is asked in its week (or the first week after it, for a game started
+later), as long as there is still time to meet it. One past its week goes quietly.
+-}
+askRequests : GameState -> ( GameState, List GameEvent )
+askRequests s =
+    let
+        due =
+            s.content.requests
+                |> List.filter
+                    (\r ->
+                        r.week <= s.week
+                            && s.week < r.by
+                            && not (List.member r.id s.requestsOpen)
+                            && not (List.member r.id s.requestsMet)
+                            && not s.pottering
+                    )
+                |> List.take 1
+
+        open =
+            List.filter (\id -> List.any (\r -> r.id == id && s.week <= r.by) s.content.requests) s.requestsOpen
+    in
+    ( { s | requestsOpen = open ++ List.map .id due }, List.map (\r -> RequestAsked r.id) due )
+
+
+{-| Open requests that the garden now meets: thanked, with their meter reward. Run at
+each week's start and after each job, so a harvest is thanked straight away.
+-}
+checkRequests : GameState -> ( GameState, List GameEvent )
+checkRequests s =
+    let
+        met r =
+            if r.harvests > 0 then
+                (Dict.get r.plant s.harvests |> Maybe.withDefault 0) >= r.harvests
+
+            else
+                List.any
+                    (\slot ->
+                        case slot of
+                            Occupied ps ->
+                                ps.plant == r.plant && reached r.stage (Content.plantById ps.plant s.content |> Maybe.map (\p -> Plants.stage p ps.points))
+
+                            _ ->
+                                False
+                    )
+                    s.slots
+
+        done =
+            s.content.requests
+                |> List.filter (\r -> List.member r.id s.requestsOpen && met r)
+    in
+    List.foldl
+        (\r ( st, evs ) ->
+            award r.meter
+                ( { st
+                    | requestsOpen = List.filter ((/=) r.id) st.requestsOpen
+                    , requestsMet = r.id :: st.requestsMet
+                  }
+                , evs ++ [ RequestMet r.id ]
+                )
+        )
+        ( s, [] )
+        done
+
+
+reached : String -> Maybe Stage -> Bool
+reached name stage =
+    let
+        rank st =
+            case st of
+                Seed ->
+                    0
+
+                Sprout ->
+                    1
+
+                Growing ->
+                    2
+
+                Mature ->
+                    3
+
+                Ready ->
+                    4
+
+        wanted =
+            case name of
+                "Sprout" ->
+                    1
+
+                "Growing" ->
+                    2
+
+                "Mature" ->
+                    3
+
+                "Ready" ->
+                    4
+
+                _ ->
+                    0
+    in
+    Maybe.map (\st -> rank st >= wanted) stage |> Maybe.withDefault False
 
 
 {-| A cake on the bench, one week in five, while the meter is 70 or more.

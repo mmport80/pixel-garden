@@ -1,0 +1,12 @@
+[
+  { "id": "t_sunflower", "who": "son", "speaker": "T", "week": 23, "by": 40,
+    "ask": "Mum, can we grow a sunflower taller than me? Taller than Dad?",
+    "note": "A sunflower taller than T",
+    "plant": "sunflower", "stage": "Mature", "harvests": 0, "meter": 4,
+    "thanks": "It's taller than me! It's even taller than Dad!" },
+  { "id": "e_tomatoes", "who": "husband", "speaker": "E", "week": 27, "by": 46,
+    "ask": "Any chance of tomatoes for a salad this summer?",
+    "note": "Tomatoes for E's salad",
+    "plant": "tomato", "stage": "Ready", "harvests": 1, "meter": 4,
+    "thanks": "Best salad of the year. Thanks, love." }
+]

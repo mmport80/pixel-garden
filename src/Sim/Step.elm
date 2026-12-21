@@ -104,7 +104,7 @@ apply action s =
                 ( s, [ NoDaylight ] )
 
             else
-                spend (sow i plantId s)
+                spend (sow i plantId s) |> thenRequests
 
         KeepPottering ->
             ( { s | finished = False, pottering = True }, [] )
@@ -120,7 +120,7 @@ apply action s =
                         ( s, [ NothingToDo i ] )
 
                     Just job ->
-                        spend (doTend i job s)
+                        spend (doTend i job s) |> thenRequests
 
                     Nothing ->
                         ( s, [ NothingToDo i ] )
@@ -177,6 +177,15 @@ doJob i ps s =
 
 
 -- WATERING AND COVER
+
+
+thenRequests : ( GameState, List GameEvent ) -> ( GameState, List GameEvent )
+thenRequests ( s, events ) =
+    let
+        ( s2, more ) =
+            Life.checkRequests s
+    in
+    ( s2, events ++ more )
 
 
 {-| One hour of daylight for a job that happened (a sow or tend that did nothing costs nothing). -}

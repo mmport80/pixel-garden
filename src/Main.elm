@@ -922,8 +922,21 @@ afterEvents events game =
         actors0 =
             game.actors
 
+        -- T runs a happy lap when one of his requests comes true
+        tCheers =
+            List.any
+                (\e ->
+                    case e of
+                        RequestMet id ->
+                            Maybe.map .who (requestById game.state id) == Just "son"
+
+                        _ ->
+                            False
+                )
+                events
+
         actors =
-            if List.any (\( who, _ ) -> who == "son") visits then
+            if tCheers || List.any (\( who, _ ) -> who == "son") visits then
                 { actors0 | t = Actors.runAround actors0.t }
 
             else
@@ -964,6 +977,51 @@ afterEvents events game =
       }
     , Cmd.batch (save ++ cmds)
     )
+
+
+requestById : GameState -> String -> Maybe Content.Request
+requestById s id =
+    List.filter (\r -> r.id == id) s.content.requests |> List.head
+
+
+{-| Open requests, pinned as notes on the patio wall by the Menu button. -}
+notesView : Float -> Game -> List (Html Msg)
+notesView scale game =
+    let
+        px n =
+            String.fromFloat (n * scale) ++ "px"
+
+        notes =
+            List.filterMap (requestById game.state) game.state.requestsOpen
+    in
+    if List.isEmpty notes || game.menu /= Nothing then
+        []
+
+    else
+        [ div
+            [ style "position" "absolute"
+            , style "left" (px 4)
+            , style "top" (px (toFloat Layout.patio.y + 22))
+            , style "width" (px 52)
+            , style "pointer-events" "none"
+            ]
+            (List.map
+                (\r ->
+                    div
+                        [ style "background" "#f4ecd8"
+                        , style "color" "#3c3024"
+                        , style "border-left" (px 2 ++ " solid #d0703a")
+                        , style "padding" (px 1 ++ " " ++ px 2)
+                        , style "margin-bottom" (px 1)
+                        , style "font" (String.fromFloat (5 * scale) ++ "px monospace")
+                        , style "line-height" "1.15"
+                        , style "box-shadow" (px 1 ++ " " ++ px 1 ++ " 0 rgba(0,0,0,0.3)")
+                        ]
+                        [ text r.note ]
+                )
+                notes
+            )
+        ]
 
 
 tRunEvery : Float
@@ -1119,6 +1177,12 @@ eventDialogue s e =
 
         ShowJudged name line ->
             [ ( "Judge", name ++ ". " ++ line ) ]
+
+        RequestAsked id ->
+            requestById s id |> Maybe.map (\r -> [ ( r.speaker, r.ask ) ]) |> Maybe.withDefault []
+
+        RequestMet id ->
+            requestById s id |> Maybe.map (\r -> [ ( r.speaker, r.thanks ) ]) |> Maybe.withDefault []
 
         _ ->
             []
@@ -1423,6 +1487,7 @@ viewGame game =
                 ++ meterPopView scale game
                 ++ slotPopView scale game
                 ++ bubbleView scale game
+                ++ notesView scale game
                 ++ dialogueBox scale game
                 ++ hintButton scale game
                 ++ menuButton scale game

@@ -51,6 +51,8 @@ encode s =
             , ( "hintsSeen", E.list E.string s.hintsSeen )
             , ( "pottering", E.bool s.pottering )
             , ( "daylight", E.int s.daylight )
+            , ( "requestsOpen", E.list E.string s.requestsOpen )
+            , ( "requestsMet", E.list E.string s.requestsMet )
             ]
         )
 
@@ -85,7 +87,7 @@ migrate content v =
 
 decoderV4 : Content -> Decoder GameState
 decoderV4 content =
-    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen pottering daylight ->
+    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen pottering daylight requestsOpen requestsMet ->
         { content = content
         , week = week
         , tick = tick
@@ -110,6 +112,8 @@ decoderV4 content =
         , hintsSeen = hintsSeen
         , pottering = pottering
         , daylight = Maybe.withDefault (Calendar.seasonFor content.seasons week).daylight daylight
+        , requestsOpen = requestsOpen
+        , requestsMet = requestsMet
         }
     )
         |> andMap (D.field "week" D.int)
@@ -135,6 +139,8 @@ decoderV4 content =
         |> andMap (optionalField "hintsSeen" (D.list D.string) [])
         |> andMap (optionalField "pottering" D.bool False)
         |> andMap (optionalField "daylight" (D.map Just D.int) Nothing)
+        |> andMap (optionalField "requestsOpen" (D.list D.string) [])
+        |> andMap (optionalField "requestsMet" (D.list D.string) [])
 
 
 {-| A field that older saves do not have.
@@ -201,6 +207,8 @@ fromParts content week tick rng meter meterDrop places slots tool harvests finis
     , hintsSeen = []
     , pottering = False
     , daylight = (Calendar.seasonFor content.seasons week).daylight
+    , requestsOpen = []
+    , requestsMet = []
     }
 
 

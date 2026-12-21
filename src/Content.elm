@@ -10,6 +10,7 @@ module Content exposing
     , Cameo
     , Hint
     , Present
+    , Request
     , Rosette
     , ShowRules
     , decoder
@@ -214,6 +215,27 @@ type alias Content =
     , cameos : List Cameo
     , hints : List Hint
     , show : ShowRules
+    , requests : List Request
+    }
+
+
+{-| Something the family asks her to grow (docs/04-core-loop.md). It is met when a
+plant of that crop reaches the stage, or when she has picked that many. Missing it
+costs nothing.
+-}
+type alias Request =
+    { id : String
+    , who : String
+    , speaker : String
+    , week : Int
+    , by : Int
+    , ask : String
+    , note : String
+    , plant : String
+    , stage : String
+    , harvests : Int
+    , meter : Int
+    , thanks : String
     }
 
 
@@ -260,6 +282,24 @@ decoder =
         |> andMap (D.field "cameos" (D.list cameoDecoder))
         |> andMap (D.field "hints" (D.list hintDecoder))
         |> andMap (D.field "show" showDecoder)
+        |> andMap (fieldOr "requests" (D.list requestDecoder) [])
+
+
+requestDecoder : Decoder Request
+requestDecoder =
+    D.succeed Request
+        |> andMap (D.field "id" D.string)
+        |> andMap (D.field "who" D.string)
+        |> andMap (D.field "speaker" D.string)
+        |> andMap (D.field "week" D.int)
+        |> andMap (D.field "by" D.int)
+        |> andMap (D.field "ask" D.string)
+        |> andMap (D.field "note" D.string)
+        |> andMap (D.field "plant" D.string)
+        |> andMap (D.field "stage" D.string)
+        |> andMap (D.field "harvests" D.int)
+        |> andMap (D.field "meter" D.int)
+        |> andMap (D.field "thanks" D.string)
 
 
 beatDecoder : Decoder Beat

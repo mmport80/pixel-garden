@@ -106,6 +106,10 @@ type alias GameState =
 
     -- jobs left this week; each job takes one hour of daylight
     , daylight : Int
+
+    -- family requests asked and not yet met, and those met (ids)
+    , requestsOpen : List String
+    , requestsMet : List String
     }
 
 
@@ -154,6 +158,8 @@ type GameEvent
     | NotReadyYet Int String Int
     | NothingToPick Int
     | NoDaylight
+    | RequestAsked String
+    | RequestMet String
     | NothingToDo Int
     | Weeded Int String
     | SlugsPicked Int String
@@ -206,6 +212,8 @@ new content seed startWeek =
     , hintsSeen = []
     , pottering = False
     , daylight = (Calendar.seasonFor content.seasons startWeek).daylight
+    , requestsOpen = []
+    , requestsMet = []
     }
 
 

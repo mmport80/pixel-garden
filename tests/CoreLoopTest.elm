@@ -4,6 +4,7 @@ module CoreLoopTest exposing (suite)
 and a tap does the job the slot needs most.
 -}
 
+import Content exposing (Request)
 import Expect
 import Fixtures exposing (fresh)
 import Sim.Garden as Garden exposing (Place(..))
@@ -54,10 +55,75 @@ moisture place m s =
     }
 
 
+sunflowerAsk : Request
+sunflowerAsk =
+    { id = "t_sunflower", who = "son", speaker = "T", week = 7, by = 30, ask = "A sunflower?", note = "Sunflower", plant = "sunflower", stage = "Mature", harvests = 0, meter = 4, thanks = "Tall!" }
+
+
+withRequests : List Request -> GameState -> GameState
+withRequests rs s =
+    let
+        c =
+            s.content
+    in
+    { s | content = { c | requests = rs } }
+
+
 suite : Test
 suite =
     describe "core loop"
-        [ test "a week starts with the season's daylight" <|
+        [ test "a request is asked in its week" <|
+            \_ ->
+                let
+                    ( s, evs ) =
+                        fresh 6 |> withRequests [ sunflowerAsk ] |> Step.apply EndWeek
+                in
+                Expect.all
+                    [ \_ -> List.member (RequestAsked "t_sunflower") evs |> Expect.equal True
+                    , \_ -> s.requestsOpen |> Expect.equal [ "t_sunflower" ]
+                    ]
+                    ()
+        , test "a request for a grown plant is met when one reaches the stage" <|
+            \_ ->
+                let
+                    s =
+                        fresh 8
+                            |> withRequests [ sunflowerAsk ]
+                            |> (\st -> { st | requestsOpen = [ "t_sunflower" ] })
+                            |> plantAt 0 (\p -> { p | points = 13.5 }) "sunflower"
+                            |> moisture (Bed 0) 3
+
+                    ( after, evs ) =
+                        Step.apply EndWeek s
+                in
+                Expect.all
+                    [ \_ -> List.member (RequestMet "t_sunflower") evs |> Expect.equal True
+                    , \_ -> after.requestsMet |> Expect.equal [ "t_sunflower" ]
+                    , \_ -> after.requestsOpen |> Expect.equal []
+                    ]
+                    ()
+        , test "a request for a harvest is thanked as soon as she picks it" <|
+            \_ ->
+                let
+                    ask =
+                        { sunflowerAsk | id = "e_potato", plant = "potato", harvests = 1 }
+
+                    s =
+                        fresh 8
+                            |> withRequests [ ask ]
+                            |> (\st -> { st | requestsOpen = [ "e_potato" ] })
+                            |> plantAt 0 (\p -> { p | points = 15 }) "potato"
+                in
+                Step.apply (Tend 0) s |> Tuple.second |> List.member (RequestMet "e_potato") |> Expect.equal True
+        , test "a request past its week goes quietly" <|
+            \_ ->
+                fresh 30
+                    |> withRequests [ sunflowerAsk ]
+                    |> (\st -> { st | requestsOpen = [ "t_sunflower" ] })
+                    |> apply EndWeek
+                    |> .requestsOpen
+                    |> Expect.equal []
+        , test "a week starts with the season's daylight" <|
             \_ -> (fresh 6).daylight |> Expect.equal 5
         , test "a tap on a dry plant waters it, for an hour of daylight" <|
             \_ ->
