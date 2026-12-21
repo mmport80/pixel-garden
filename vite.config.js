@@ -3,6 +3,8 @@ import elm from 'vite-plugin-elm'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // GitHub Pages serves the game from /pixel-garden/; local dev and the phone test use /
+  base: process.env.BASE_PATH || '/',
   plugins: [
     elm(),
     VitePWA({
