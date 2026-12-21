@@ -762,7 +762,7 @@ dialogueBox scale game =
             []
 
 
-{-| A small button for the hint, at the top right of the garden.
+{-| A small button for the hint, on the right of the patio, clear of the top band.
 -}
 hintButton : Float -> Game -> List (Html Msg)
 hintButton scale game =
@@ -772,8 +772,8 @@ hintButton scale game =
     else
         [ Html.button
             [ style "position" "absolute"
-            , style "right" (String.fromFloat (4 * scale) ++ "px")
-            , style "top" (String.fromFloat (4 * scale) ++ "px")
+            , style "right" (String.fromFloat (6 * scale) ++ "px")
+            , style "top" (String.fromFloat (toFloat (Layout.patio.y + 8) * scale) ++ "px")
             , style "font" (String.fromFloat (6 * scale) ++ "px monospace")
             , style "padding" (String.fromFloat (2 * scale) ++ "px " ++ String.fromFloat (4 * scale) ++ "px")
             , style "background" "#f4f0d8"

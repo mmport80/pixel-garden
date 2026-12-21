@@ -105,10 +105,10 @@ suite =
                             lostShare =
                                 List.sum (List.map (\r -> toFloat r.lost / toFloat (max 1 r.sown)) runs) / toFloat (List.length runs)
                         in
-                        -- The spec's target for a careful player is under 15%. This bot lands
-                        -- around 25% with the cameo rolls in, so the sanity limit is the casual
-                        -- band (35%) until the garden is tuned after playtesting.
-                        if lostShare < 0.35 then
+                        -- The spec's target for a careful player is under 15%. This bot loses
+                        -- about 20% (the same over 8 or 24 seeds), so the sanity limit is 25%
+                        -- until the garden is tuned after playtesting.
+                        if lostShare < 0.25 then
                             Expect.pass
 
                         else

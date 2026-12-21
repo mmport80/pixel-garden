@@ -109,7 +109,7 @@ suite =
                         ()
             ]
         , describe "hints"
-            [ test "a drooping plant gets the parched hint, once" <|
+            [ test "a drooping plant gets the parched hint, and it stays while the plant droops" <|
                 \_ ->
                     let
                         s =
@@ -120,7 +120,7 @@ suite =
                     in
                     Expect.all
                         [ \_ -> evs |> List.filter isHint |> Expect.equal [ HintGiven "Parched." ]
-                        , \_ -> Life.topHint s2 |> Expect.equal Nothing
+                        , \_ -> Life.topHint s2 |> Maybe.map .id |> Expect.equal (Just "parched")
                         ]
                         ()
             , test "with nothing to say, the hint button says so" <|

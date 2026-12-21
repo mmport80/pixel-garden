@@ -7,14 +7,21 @@ saved and restored exactly (elm/random's Seed is opaque and can't be).
 import Bitwise
 
 
+{-| A state from any seed. Xorshift's first few numbers from a small seed are
+close to zero, so the first eight are thrown away.
+-}
 fromSeed : Int -> Int
 fromSeed n =
-    case Bitwise.shiftRightZfBy 0 n of
-        0 ->
-            1
+    let
+        start =
+            case Bitwise.shiftRightZfBy 0 n of
+                0 ->
+                    1
 
-        x ->
-            x
+                x ->
+                    x
+    in
+    List.foldl (\_ x -> next x) start (List.range 1 8)
 
 
 next : Int -> Int

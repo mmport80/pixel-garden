@@ -18,7 +18,8 @@ available : GameState -> PlantState -> Bool
 available s ps =
     case plantOf s ps of
         Just ( plant, job ) ->
-            not ps.jobDone && dueAt job s ps plant
+            -- a blighted plant wants lifting, not tending
+            not ps.jobDone && not ps.blighted && dueAt job s ps plant
 
         Nothing ->
             False
@@ -32,7 +33,7 @@ dueAt job s ps plant =
     in
     case job of
         "earth_up" ->
-            stage == Growing && s.week > s.content.rules.lastFrostWeek
+            stage == Growing && s.week >= s.content.rules.lastFrostWeek
 
         "thin_out" ->
             stage == Sprout

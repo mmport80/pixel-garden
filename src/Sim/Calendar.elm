@@ -23,11 +23,12 @@ monthLengths =
     ]
 
 
-{-| "14 March" for the first day of a week.
+{-| "14 March" for the first day of a week. Past the year's end (when she
+keeps pottering) the dates carry on round into November.
 -}
 dateLabel : Int -> String
 dateLabel week =
-    go (7 * (week - 1)) monthLengths
+    go (modBy 365 (7 * (week - 1))) monthLengths
 
 
 go : Int -> List ( String, Int ) -> String

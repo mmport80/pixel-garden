@@ -22,7 +22,7 @@ json =
       "harvestMeter": 1, "regrowPicks": 2, "regrowPoints": 2, "neverOver": false, "colour": "#8AD06A" },
     { "id": "sunflower", "name": "Sunflowers", "tender": false, "tall": true, "blightProne": false, "frostProof": false, "rotProof": false,
       "sowSeasons": ["main_sowing"], "stageWeeks": [2, 4, 7, 7], "waterNeed": 1,
-      "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#F2C230" },
+      "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#F2C230", "job": "tie_in" },
     { "id": "courgette", "name": "Courgettes", "tender": true, "tall": false, "blightProne": false, "frostProof": false, "rotProof": false,
       "sowSeasons": ["main_sowing"], "stageWeeks": [2, 3, 5, 5], "waterNeed": 1,
       "harvestMeter": 2, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#3F6A3A" },
@@ -65,6 +65,7 @@ json =
   ],
   "hints": [
     { "id": "frost", "priority": "urgent", "text": "Frost tonight!" },
+    { "id": "gale", "priority": "urgent", "text": "Big wind!" },
     { "id": "parched", "priority": "high", "text": "Parched." }
   ],
   "show": {

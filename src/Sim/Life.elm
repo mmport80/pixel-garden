@@ -10,11 +10,12 @@ runs at the start of each week, from `afterWeek`, which `Sim.Step` calls.
 import Content exposing (Beat, Cameo, Content, Hint, Rosette)
 import Dict
 import Sim.Garden as Garden exposing (Place(..))
+import Sim.Jobs as Jobs
 import Sim.Meter as Meter
 import Sim.Plants as Plants
 import Sim.Rng as Rng
 import Sim.State exposing (GameEvent(..), GameState, PlaceState, PlantState, Slot(..), Stage(..))
-import Sim.Weather exposing (Weather(..))
+import Sim.Weather as Weather exposing (Weather(..))
 
 
 {-| Story beats whose week has come, each played once, with their meter reward.
@@ -166,8 +167,9 @@ cameos s0 =
 -- HINTS
 
 
-{-| The most urgent hint that is true now and has not been given before.
-Each tip is given once in a game.
+{-| The most urgent hint that is true now, given at most once a week (this
+runs once a week). Urgent and high hints are warnings, so they come back each
+time they are true; other tips are given once in a game.
 -}
 hint : GameState -> ( GameState, List GameEvent )
 hint s0 =
@@ -180,7 +182,7 @@ hint s0 =
 
 
 {-| The hint the hint button shows: urgent first, then high, in content order.
-Tips already given are skipped.
+Tips that are not warnings are skipped once given.
 -}
 topHint : GameState -> Maybe Hint
 topHint s =
@@ -193,19 +195,33 @@ topHint s =
                 1
     in
     s.content.hints
-        |> List.filter (\h -> not (List.member h.id s.hintsSeen) && conditionMet h.id s)
+        |> List.filter (\h -> (repeats h || not (List.member h.id s.hintsSeen)) && conditionMet h.id s)
         |> List.sortBy (\h -> rank h)
         |> List.head
+
+
+repeats : Hint -> Bool
+repeats h =
+    h.priority == "urgent" || h.priority == "high"
 
 
 conditionMet : String -> GameState -> Bool
 conditionMet id s =
     case id of
+        -- frost and snow kill tender plants, and half the hardy seedlings
         "frost" ->
-            s.forecast == Frost && exposedTo (\p -> p.tender) s
+            Weather.isChilly s.forecast
+                && exposedTo
+                    (\ps p -> not p.frostProof && (p.tender || isSeedling ps p))
+                    s
 
+        -- a gale flattens tall plants that are mature or ready, unless tied in
         "gale" ->
-            s.forecast == Gale && exposedTo (\p -> p.tall) s
+            s.forecast
+                == Gale
+                && exposedTo
+                    (\ps p -> p.tall && not (Jobs.tiedIn ps p) && matureOrReady ps p)
+                    s
 
         "blight" ->
             s.mist
@@ -234,9 +250,27 @@ occupiedPlants s =
         s.slots
 
 
+isSeedling : PlantState -> Content.Plant -> Bool
+isSeedling ps p =
+    let
+        stage =
+            Plants.stage p ps.points
+    in
+    stage == Seed || stage == Sprout
+
+
+matureOrReady : PlantState -> Content.Plant -> Bool
+matureOrReady ps p =
+    let
+        stage =
+            Plants.stage p ps.points
+    in
+    stage == Mature || stage == Ready
+
+
 {-| Is a plant in an open bed (not under fleece) and matching the test?
 -}
-exposedTo : (Content.Plant -> Bool) -> GameState -> Bool
+exposedTo : (PlantState -> Content.Plant -> Bool) -> GameState -> Bool
 exposedTo test s =
     List.indexedMap Tuple.pair s.slots
         |> List.any
@@ -247,7 +281,7 @@ exposedTo test s =
                             open =
                                 not (placeAt (Bed j) s).covered
                         in
-                        open && (Content.plantById ps.plant s.content |> Maybe.map test |> Maybe.withDefault False)
+                        open && (Content.plantById ps.plant s.content |> Maybe.map (test ps) |> Maybe.withDefault False)
 
                     _ ->
                         False

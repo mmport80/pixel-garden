@@ -2,7 +2,8 @@ module Sim.Weather exposing (Weather(..), isChilly, isWet, label, roll)
 
 {-| Weather is rolled a week ahead, from the season's table, with the fixed
 rules from the mechanics doc: no frost after the last frost week, no gale in
-Show week, and never three frosts or three gales in a row.
+Show week, a dry, still evening for the birthday party in the last week, and
+never three frosts or three gales in a row.
 -}
 
 import Content exposing (Content, Weights)
@@ -104,15 +105,20 @@ allowed content week recent w =
                 _ ->
                     False
     in
-    case w of
-        Frost ->
-            week <= rules.lastFrostWeek && not (streakOf Frost)
+    if week == rules.lastWeek then
+        -- the birthday party: dry and still
+        w == Sunny
 
-        Gale ->
-            week /= rules.noGaleWeek && not (streakOf Gale)
+    else
+        case w of
+            Frost ->
+                week <= rules.lastFrostWeek && not (streakOf Frost)
 
-        _ ->
-            True
+            Gale ->
+                week /= rules.noGaleWeek && not (streakOf Gale)
+
+            _ ->
+                True
 
 
 {-| Choose by weight. `f` is in [0, 1).
