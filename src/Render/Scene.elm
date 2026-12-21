@@ -1,14 +1,16 @@
 module Render.Scene exposing (skyColour, view)
 
-{-| Placeholder drawing with flat rectangles until the sprite sheets arrive.
-Season colours come from `content/palettes.json`.
+{-| Draws the garden. Plants, soil and the family come from the generated sprite
+sheets (`Render.Sprites`); until a sheet has loaded, that part is drawn with flat
+rectangles. Season colours come from `content/palettes.json`.
 -}
 
-import Canvas exposing (Renderable, rect, shapes, text)
+import Canvas exposing (Renderable, rect, shapes, text, texture)
 import Canvas.Settings exposing (fill)
 import Canvas.Settings.Text as T
 import Color exposing (Color)
 import Content exposing (Palette)
+import Render.Sprites as Sprites exposing (Sprites)
 import Sim.Calendar as Calendar
 import Sim.Garden as Garden exposing (Place(..))
 import Sim.Jobs as Jobs
@@ -29,11 +31,12 @@ skyColour s =
     (palette s).sky
 
 
-view : Maybe Int -> GameState -> List Renderable
-view picker s =
+view : Sprites -> Maybe Int -> GameState -> List Renderable
+view sprites picker s =
     List.concat
         [ background s
-        , List.indexedMap (slotView s) s.slots |> List.concat
+        , List.indexedMap (slotView sprites s) s.slots |> List.concat
+        , family sprites s
         , weatherView s
         , hud s
         , pickerView picker s
@@ -97,8 +100,8 @@ weatherView s =
 -- SLOTS
 
 
-slotView : GameState -> Int -> Slot -> List Renderable
-slotView s i slot =
+slotView : Sprites -> GameState -> Int -> Slot -> List Renderable
+slotView sprites s i slot =
     let
         r =
             Layout.slotRect i
@@ -115,8 +118,51 @@ slotView s i slot =
         moisture =
             Step.moistureAt (Garden.placeOf i) s
 
-        soil =
-            shapes [ fill pal.soil ] [ rect ( x, y ) 24 24 ]
+        outdoors =
+            case Garden.placeOf i of
+                Bed _ ->
+                    True
+
+                _ ->
+                    False
+
+        soilColumn =
+            if outdoors && (s.weather == Frost || s.weather == Snow) then
+                3
+
+            else if moisture >= 4 then
+                2
+
+            else if moisture == 0 then
+                0
+
+            else
+                1
+
+        -- greenhouse slots are larger than a tile: the tile sits in the middle
+        inset =
+            toFloat ((r.w - 24) // 2)
+
+        soilTile =
+            case Sprites.soil soilColumn sprites of
+                Just t ->
+                    [ shapes [ fill pal.soil ] [ rect ( x, y ) (toFloat r.w) (toFloat r.h) ]
+                    , texture [] ( x + inset, y + inset ) t
+                    ]
+
+                Nothing ->
+                    [ shapes [ fill pal.soil ] [ rect ( x, y ) 24 24 ] ]
+
+        -- a 16 x 32 plant cell stands on the bottom of the tile and may reach above it
+        plantAt row column =
+            Sprites.plant row column sprites
+                |> Maybe.map (\t -> texture [] ( x + inset + 4, y + inset + 24 - 31 ) t)
+
+        rowOf id =
+            List.indexedMap Tuple.pair s.content.plants
+                |> List.filter (\( _, p ) -> p.id == id)
+                |> List.head
+                |> Maybe.map Tuple.first
 
         -- wet and dry must read without colour: waterlogged shows puddles, dry shows cracks
         covered =
@@ -148,15 +194,26 @@ slotView s i slot =
             else
                 []
     in
-    soil
-        :: moistureMarks
+    (case sprites.soil of
+        Just _ ->
+            -- the soil tiles draw dry cracks and puddles themselves
+            soilTile
+
+        Nothing ->
+            soilTile ++ moistureMarks
+    )
         ++ fleece
         ++ (case slot of
                 Empty ->
                     []
 
-                Dead _ ->
-                    [ shapes [ fill (Color.rgb255 0x70 0x60 0x50) ] [ rect ( x + 8, y + 14 ) 8 4 ] ]
+                Dead id ->
+                    case rowOf id |> Maybe.andThen (\row -> plantAt row 6) of
+                        Just husk ->
+                            [ husk ]
+
+                        Nothing ->
+                            [ shapes [ fill (Color.rgb255 0x70 0x60 0x50) ] [ rect ( x + 8, y + 14 ) 8 4 ] ]
 
                 Occupied ps ->
                     case Content.plantById ps.plant s.content of
@@ -164,7 +221,24 @@ slotView s i slot =
                             []
 
                         Just plant ->
-                            plantShapes x y ps.drooped (Plants.stage plant ps.points) plant.colour pal.foliage
+                            let
+                                stage =
+                                    Plants.stage plant ps.points
+
+                                column =
+                                    if ps.drooped && stage /= Seed && stage /= Sprout then
+                                        5
+
+                                    else
+                                        stageColumn stage
+                            in
+                            (case rowOf plant.id |> Maybe.andThen (\row -> plantAt row column) of
+                                Just t ->
+                                    [ t ]
+
+                                Nothing ->
+                                    plantShapes x y ps.drooped stage plant.colour pal.foliage
+                            )
                                 ++ (if ps.flattened then
                                         [ shapes [ fill pal.foliage ] [ rect ( x + 2, y + 16 ) 20 4 ] ]
 
@@ -185,6 +259,65 @@ slotView s i slot =
                                         []
                                    )
            )
+
+
+stageColumn : Stage -> Int
+stageColumn stage =
+    case stage of
+        Seed ->
+            0
+
+        Sprout ->
+            1
+
+        Growing ->
+            2
+
+        Mature ->
+            3
+
+        Ready ->
+            4
+
+
+
+-- FAMILY
+
+
+{-| She stands on the patio, and whoever is visiting this week stands beside her. -}
+family : Sprites -> GameState -> List Renderable
+family sprites s =
+    let
+        feet =
+            toFloat (Layout.patio.y + 34)
+
+        shadow x w =
+            shapes [ fill (Color.rgba 0 0 0 0.2) ] [ rect ( x + 1, feet ) (toFloat w - 2) 1 ]
+
+        stand x ( t, w ) =
+            [ shadow x w, texture [] ( x, feet - 24 + toFloat (24 - heightOf w) ) t ]
+
+        heightOf w =
+            if w == 12 then
+                14
+
+            else
+                24
+
+        spots =
+            [ 104, 60 ]
+
+        visitors =
+            List.filterMap (\id -> Sprites.cameo id sprites) s.lastCameo
+                |> List.map2 (\x v -> stand x v) spots
+                |> List.concat
+    in
+    case Sprites.sister sprites of
+        Just t ->
+            stand 82 ( t, 16 ) ++ visitors
+
+        Nothing ->
+            []
 
 
 plantShapes : Float -> Float -> Bool -> Stage -> Color -> Color -> List Renderable

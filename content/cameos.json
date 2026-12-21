@@ -1,7 +1,7 @@
 [
-  { "id": "son", "name": "Son", "chance": 35, "meter": 2, "lines": [
+  { "id": "son", "name": "T", "chance": 35, "meter": 2, "lines": [
       "Look, the robin!", "Can I help? I can help.", "I'm measuring myself against the sunflowers." ] },
-  { "id": "husband", "name": "Husband", "chance": 25, "meter": 0, "lines": [
+  { "id": "husband", "name": "E", "chance": 25, "meter": 0, "lines": [
       "Coffee's on the bench.", "Want a hand with the basket?" ] },
   { "id": "cat", "name": "Neighbour's cat", "chance": 20, "meter": 1, "lines": [
       "The cat's on the wall again.", "The cat has napped in the fresh bed." ] },

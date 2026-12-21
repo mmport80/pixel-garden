@@ -10,7 +10,9 @@ import Html.Attributes exposing (style)
 import Html.Events
 import Json.Decode as D exposing (Decoder)
 import Ports
+import Canvas.Texture exposing (Texture)
 import Render.Scene as Scene
+import Render.Sprites as Sprites exposing (Sprites)
 import Sim.Garden as Garden
 import Sim.Life as Life
 import Sim.Save as Save
@@ -59,6 +61,9 @@ type alias Game =
 
     -- the title screen, which is also the pause menu; the garden waits while it is open
     , menu : Maybe Menu
+
+    -- the sprite sheets, as they finish loading
+    , sprites : Sprites
     }
 
 
@@ -154,6 +159,7 @@ init value =
                     , picker = Nothing
                     , dialogue = []
                     , menu = Just homeMenu
+                    , sprites = Sprites.empty
                     }
                 )
             , Cmd.none
@@ -178,6 +184,7 @@ type Msg
     | ShowPanel Panel
     | ImportTextChanged String
     | ImportSubmitted
+    | SpriteLoaded Sprites.Sheet (Maybe Texture)
 
 
 msPerTick : Float
@@ -243,6 +250,9 @@ updateGame msg game =
 
         HintPressed ->
             hintPressed game
+
+        SpriteLoaded sheet texture ->
+            ( { game | sprites = Sprites.loaded sheet texture game.sprites }, Cmd.none )
 
         KeepPotteringPressed ->
             runActions [ KeepPottering ] game
@@ -760,7 +770,11 @@ viewGame game =
             , style "width" (px Layout.canvasW)
             , style "height" (px Layout.canvasH)
             ]
-            (Canvas.toHtml ( Layout.canvasW, Layout.canvasH )
+            (Canvas.toHtmlWith
+                { width = Layout.canvasW
+                , height = Layout.canvasH
+                , textures = Sprites.sources SpriteLoaded
+                }
                 [ style "display" "block"
                 , style "width" (px Layout.canvasW)
                 , style "height" (px Layout.canvasH)
@@ -768,7 +782,7 @@ viewGame game =
                 , Html.Events.on "pointerdown"
                     (D.map2 PointerDown (D.field "offsetX" D.float) (D.field "offsetY" D.float))
                 ]
-                (Scene.view game.picker game.state)
+                (Scene.view game.sprites game.picker game.state)
                 :: toast
                 ++ dialogueBox scale game
                 ++ hintButton scale game

@@ -626,7 +626,7 @@ json =
       "meter": 2,
       "lines": [
         [
-          "Son",
+          "T",
           "Mum, the pumpkin's gone soft on the step."
         ],
         [
@@ -681,11 +681,11 @@ json =
     },
     {
       "week": 9,
-      "caption": "The son turns six",
+      "caption": "T turns six",
       "meter": 2,
       "lines": [
         [
-          "Son",
+          "T",
           "I'm six! Can I sow the cress? Can I give it a face?"
         ],
         [
@@ -700,18 +700,18 @@ json =
       "meter": 2,
       "lines": [
         [
-          "Son",
+          "T",
           "It's got hair! It's called Gerald."
         ]
       ]
     },
     {
       "week": 12,
-      "caption": "Husband's birthday",
+      "caption": "E's birthday",
       "meter": 2,
       "lines": [
         [
-          "Husband",
+          "E",
           "Cake and coffee on the bench, and a bird feeder. Blue tits!"
         ]
       ]
@@ -803,7 +803,7 @@ json =
       "meter": 2,
       "lines": [
         [
-          "Son",
+          "T",
           "Treasure! Buried treasure!"
         ]
       ]
@@ -851,7 +851,7 @@ json =
   "cameos": [
     {
       "id": "son",
-      "name": "Son",
+      "name": "T",
       "chance": 35,
       "meter": 2,
       "lines": [
@@ -862,7 +862,7 @@ json =
     },
     {
       "id": "husband",
-      "name": "Husband",
+      "name": "E",
       "chance": 25,
       "meter": 0,
       "lines": [
