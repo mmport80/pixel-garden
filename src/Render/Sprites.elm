@@ -1,12 +1,11 @@
 module Render.Sprites exposing
     ( Sheet(..)
     , Sprites
-    , cameo
     , empty
     , garden
     , loaded
+    , person
     , plant
-    , sister
     , soil
     , sources
     )
@@ -17,7 +16,7 @@ its own; until one has loaded, the scene draws its plain shapes instead.
     plants.png   one row per crop in plants.json order, 16 x 32 cells:
                  seed, sprout, growing, mature, ready, thirsty, dead
     soil.png     24 x 24 cells: dry, moist, waterlogged, frosted
-    family.png   sister 16 x 24 at x 0, husband 16 x 24 at x 16, son 12 x 14 at x 32
+    family.png   rows sister, husband, son; 16 x 24 frames: stand, step, stand, step, kneel
     garden.png   one 180 x 238 backdrop per season, in seasons.json order
 
 -}
@@ -94,20 +93,20 @@ garden row sprites =
     Maybe.map (cut 0 (toFloat row * 238) 180 238) sprites.garden
 
 
-sister : Sprites -> Maybe Texture
-sister sprites =
-    Maybe.map (cut 0 0 16 24) sprites.family
+{-| One frame of a family member ("sister", "husband" or "son"), a 16 x 24 cell with
+the feet on its bottom row. -}
+person : String -> Int -> Sprites -> Maybe Texture
+person who frame sprites =
+    let
+        row =
+            case who of
+                "husband" ->
+                    1
 
+                "son" ->
+                    2
 
-{-| A visitor's sprite and its width, by cameo id; the cat and the neighbour have none yet. -}
-cameo : String -> Sprites -> Maybe ( Texture, Int )
-cameo id sprites =
-    case id of
-        "husband" ->
-            Maybe.map (\t -> ( cut 16 0 16 24 t, 16 )) sprites.family
-
-        "son" ->
-            Maybe.map (\t -> ( cut 32 10 12 14 t, 12 )) sprites.family
-
-        _ ->
-            Nothing
+                _ ->
+                    0
+    in
+    Maybe.map (cut (toFloat frame * 16) (toFloat row * 24) 16 24) sprites.family

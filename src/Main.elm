@@ -20,6 +20,7 @@ import Sim.Save as Save
 import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Slot(..))
 import Sim.Step as Step
 import Sim.Weather as Weather
+import Ui.Actors as Actors exposing (Actors)
 import Ui.Layout as Layout
 
 
@@ -71,7 +72,18 @@ type alias Game =
 
     -- small words that float up from a slot after a tap: "+5", "done", "cleared"
     , slotPops : List SlotPop
+
+    -- the family moving about (presentation only), and what they are saying
+    , actors : Actors
+    , bubbles : List Bubble
+
+    -- counts down to T's next run round the grass while he is visiting
+    , tRunMs : Float
     }
+
+
+type alias Bubble =
+    { who : String, text : String, msLeft : Float }
 
 
 type alias SlotPop =
@@ -173,6 +185,9 @@ init value =
                     , sprites = Sprites.empty
                     , meterPop = Nothing
                     , slotPops = []
+                    , actors = Actors.init
+                    , bubbles = []
+                    , tRunMs = tRunEvery
                     }
                 )
             , Cmd.none
@@ -447,8 +462,45 @@ frame dt game =
                 |> List.map (\sp -> { sp | msLeft = sp.msLeft - dt })
                 |> List.filter (\sp -> sp.msLeft > 0)
 
+        visiting =
+            List.member "son" game.state.lastCameo
+
+        tRunMs =
+            game.tRunMs - dt
+
+        actors0 =
+            game.actors
+
+        actors =
+            { actors0
+                | c = Actors.tick dt actors0.c
+                , t =
+                    Actors.tick dt
+                        (if visiting && tRunMs <= 0 then
+                            Actors.runAround actors0.t
+
+                         else
+                            actors0.t
+                        )
+            }
+
         base =
-            { game | toast = toast, meterPop = meterPop, slotPops = slotPops }
+            { game
+                | toast = toast
+                , meterPop = meterPop
+                , slotPops = slotPops
+                , actors = actors
+                , tRunMs =
+                    if tRunMs <= 0 then
+                        tRunEvery
+
+                    else
+                        tRunMs
+                , bubbles =
+                    game.bubbles
+                        |> List.map (\b -> { b | msLeft = b.msLeft - dt })
+                        |> List.filter (\b -> b.msLeft > 0)
+            }
     in
     if game.paused || game.hidden || game.menu /= Nothing || not (List.isEmpty game.dialogue) || game.state.finished then
         ( base, Cmd.none )
@@ -487,6 +539,35 @@ runTicks n ( s, evs ) =
 runActions : List Action -> Game -> ( Game, Cmd Msg )
 runActions actions game =
     let
+        -- C walks over to the slot she is working on
+        target =
+            List.filterMap
+                (\a ->
+                    case a of
+                        TapSlot i ->
+                            Just i
+
+                        Sow i _ ->
+                            Just i
+
+                        _ ->
+                            Nothing
+                )
+                actions
+                |> List.reverse
+                |> List.head
+
+        actors0 =
+            game.actors
+
+        walked =
+            case target of
+                Just i ->
+                    { game | actors = { actors0 | c = Actors.walkTo i actors0.c } }
+
+                Nothing ->
+                    game
+
         ( state, events ) =
             List.foldl
                 (\a ( s, evs ) ->
@@ -499,7 +580,7 @@ runActions actions game =
                 ( game.state, [] )
                 actions
     in
-    afterEvents events { game | state = state }
+    afterEvents events { walked | state = state }
 
 
 {-| Events out: toasts, saves and haptics read the list; they never change the sim.
@@ -566,6 +647,40 @@ afterEvents events game =
             else
                 []
 
+        visits =
+            List.filterMap
+                (\e ->
+                    case e of
+                        CameoVisited name line ->
+                            case cameoId game.state name of
+                                Just "son" ->
+                                    Just ( "son", line )
+
+                                Just "husband" ->
+                                    Just ( "husband", line )
+
+                                _ ->
+                                    Nothing
+
+                        _ ->
+                            Nothing
+                )
+                events
+
+        actors0 =
+            game.actors
+
+        actors =
+            if List.any (\( who, _ ) -> who == "son") visits then
+                { actors0 | t = Actors.runAround actors0.t }
+
+            else
+                actors0
+
+        bubbles =
+            List.map (\( who, line ) -> { who = who, text = line, msLeft = 4500 }) visits
+                ++ List.filter (\b -> not (List.any (\( who, _ ) -> who == b.who) visits)) game.bubbles
+
         newPops =
             List.filterMap
                 (\e ->
@@ -591,10 +706,75 @@ afterEvents events game =
         | toast = toast
         , dialogue = dialogue
         , meterPop = meterPop
+        , actors = actors
+        , bubbles = bubbles
         , slotPops = newPops ++ List.filter (\sp -> not (List.any (\n -> n.slot == sp.slot) newPops)) game.slotPops
       }
     , Cmd.batch (save ++ cmds)
     )
+
+
+tRunEvery : Float
+tRunEvery =
+    25000
+
+
+cameoId : GameState -> String -> Maybe String
+cameoId s name =
+    s.content.cameos
+        |> List.filter (\c -> c.name == name)
+        |> List.head
+        |> Maybe.map .id
+
+
+{-| A speech bubble over T or E, wherever they are standing. -}
+bubbleView : Float -> Game -> List (Html Msg)
+bubbleView scale game =
+    let
+        px n =
+            String.fromFloat (n * scale) ++ "px"
+
+        one b =
+            let
+                a =
+                    if b.who == "son" then
+                        game.actors.t
+
+                    else
+                        game.actors.e
+
+                tall =
+                    if b.who == "son" then
+                        14
+
+                    else
+                        24
+
+                centre =
+                    clamp 46 134 (a.x + 8)
+            in
+            div
+                [ style "position" "absolute"
+                , style "left" (px (centre - 45))
+                , style "width" (px 90)
+                , style "bottom" (px (toFloat Layout.canvasH - a.feet + tall + 3))
+                , style "text-align" "center"
+                , style "pointer-events" "none"
+                ]
+                [ div
+                    [ style "display" "inline-block"
+                    , style "background" "#f4ecd8"
+                    , style "color" "#3c3024"
+                    , style "border" (String.fromFloat scale ++ "px solid #3c3024")
+                    , style "padding" (px 1.5 ++ " " ++ px 3)
+                    , style "font" (String.fromFloat (6 * scale) ++ "px monospace")
+                    , style "line-height" "1.2"
+                    , style "opacity" (String.fromFloat (min 1 (b.msLeft / 400)))
+                    ]
+                    [ text b.text ]
+                ]
+    in
+    List.map one game.bubbles
 
 
 {-| The words floating up from slots, centred on the slot and rising as they fade. -}
@@ -828,7 +1008,16 @@ eventText s e =
             Just "Cleared. Ready to sow again."
 
         CameoVisited name line ->
-            Just (name ++ ": " ++ line)
+            case cameoId s name of
+                -- T and E say theirs in a bubble over their heads
+                Just "son" ->
+                    Nothing
+
+                Just "husband" ->
+                    Nothing
+
+                _ ->
+                    Just (name ++ ": " ++ line)
 
         JobDone _ id ->
             Just ("Job done on the " ++ String.toLower (plantName s id))
@@ -956,10 +1145,11 @@ viewGame game =
                 , Html.Events.on "pointerdown"
                     (D.map2 PointerDown (D.field "offsetX" D.float) (D.field "offsetY" D.float))
                 ]
-                (Scene.view game.sprites game.picker game.state)
+                (Scene.view game.sprites (Actors.figures game.state.lastCameo game.actors) game.picker game.state)
                 :: toast
                 ++ meterPopView scale game
                 ++ slotPopView scale game
+                ++ bubbleView scale game
                 ++ dialogueBox scale game
                 ++ hintButton scale game
                 ++ menuButton scale game

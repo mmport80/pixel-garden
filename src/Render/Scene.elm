@@ -18,6 +18,7 @@ import Sim.Plants as Plants
 import Sim.State exposing (..)
 import Sim.Step as Step
 import Sim.Weather as Weather exposing (Weather(..))
+import Ui.Actors exposing (Figure)
 import Ui.Layout as Layout
 
 
@@ -31,12 +32,12 @@ skyColour s =
     (palette s).sky
 
 
-view : Sprites -> Maybe Int -> GameState -> List Renderable
-view sprites picker s =
+view : Sprites -> List Figure -> Maybe Int -> GameState -> List Renderable
+view sprites people picker s =
     List.concat
         [ background sprites s
         , List.indexedMap (slotView sprites s) s.slots |> List.concat
-        , family sprites s
+        , family sprites people
         , weatherView s
         , hud s
         , pickerView picker s
@@ -310,40 +311,38 @@ stageColumn stage =
 -- FAMILY
 
 
-{-| She stands on the patio, and whoever is visiting this week stands beside her. -}
-family : Sprites -> GameState -> List Renderable
-family sprites s =
+{-| The family where `Ui.Actors` has put them, with a soft shadow at their feet and
+a one-pixel bob on each step.
+-}
+family : Sprites -> List Figure -> List Renderable
+family sprites people =
     let
-        feet =
-            toFloat (Layout.patio.y + 34)
+        one f =
+            case Sprites.person f.who f.frame sprites of
+                Just t ->
+                    let
+                        w =
+                            if f.who == "son" then
+                                12
 
-        shadow x w =
-            shapes [ fill (Color.rgba 0 0 0 0.2) ] [ rect ( x + 1, feet ) (toFloat w - 2) 1 ]
+                            else
+                                16
 
-        stand x ( t, w ) =
-            [ shadow x w, texture [] ( x, feet - 24 + toFloat (24 - heightOf w) ) t ]
+                        bob =
+                            if f.frame == 1 || f.frame == 3 then
+                                1
 
-        heightOf w =
-            if w == 12 then
-                14
+                            else
+                                0
+                    in
+                    [ shapes [ fill (Color.rgba 0 0 0 0.2) ] [ rect ( f.x + 1, f.feet ) (w - 2) 1 ]
+                    , texture [] ( f.x, f.feet - 24 - bob ) t
+                    ]
 
-            else
-                24
-
-        spots =
-            [ 104, 60 ]
-
-        visitors =
-            List.filterMap (\id -> Sprites.cameo id sprites) s.lastCameo
-                |> List.map2 (\x v -> stand x v) spots
-                |> List.concat
+                Nothing ->
+                    []
     in
-    case Sprites.sister sprites of
-        Just t ->
-            stand 82 ( t, 16 ) ++ visitors
-
-        Nothing ->
-            []
+    List.concatMap one people
 
 
 plantShapes : Float -> Float -> Bool -> Stage -> Color -> Color -> List Renderable

@@ -5,10 +5,10 @@ The pixel maps and palettes live in art/prototype/sheet.py, sheet2.py and sheet3
 half her height). Those scripts draw a whole test sheet when imported, so this
 reads their literals with `ast` instead of running them.
 
-    family.png, 44 x 24, feet on the bottom row:
-        x  0..15   sister   16 x 24
-        x 16..31   husband  16 x 24
-        x 32..43   son      12 x 14 (rows 10..23)
+    family.png, 80 x 72: one row per person (sister, husband, son), five 16 x 24
+    frames each, feet on the bottom row of the cell:
+        stand, step (left foot up), stand, step (right foot up), kneel
+    The son is 12 x 14, drawn in the bottom-left of his cells.
 
 Run from the repo root:  nix develop -c python art/gen/family.py
 """
@@ -49,10 +49,10 @@ OUTLINE = dict(s2['OUTLINE'])
 OUTLINE.update(u3.get('OUTLINE', {}))
 EYE = '#1b1a1f'
 
-FAMILY = [  # name, map, eye pixels, x on the sheet
-    ('sister', s3['SISTER'], [(6, 6), (9, 6)], 0),
-    ('husband', s3['HUSBAND'], [(6, 6), (9, 6)], 16),
-    ('son', s3['SON'], [(4, 4), (7, 4)], 32),
+FAMILY = [  # name, map, eye pixels, first row of the legs
+    ('sister', s3['SISTER'], [(6, 6), (9, 6)], 17),
+    ('husband', s3['HUSBAND'], [(6, 6), (9, 6)], 17),
+    ('son', s3['SON'], [(4, 4), (7, 4)], 11),
 ]
 
 
@@ -86,19 +86,46 @@ def colours(rows, eyes):
     return out
 
 
+def step(grid, legs, left):
+    """One foot lifted a pixel: the leg on that side moves up, leaving the other planted."""
+    h, w = len(grid), len(grid[0])
+    out = [row[:] for row in grid]
+    cols = range(0, w // 2) if left else range(w // 2, w)
+    for x in cols:
+        for y in range(legs, h):
+            out[y][x] = grid[y + 1][x] if y + 1 < h else None
+    return out
+
+
+def kneel(grid, legs):
+    """Crouched to the soil: the body drops three pixels over the folded legs."""
+    h, w = len(grid), len(grid[0])
+    drop = 3
+    out = [[None] * w for _ in range(h)]
+    for y in range(legs, h):  # legs first, the body drawn over them
+        out[y] = grid[y][:]
+    for y in range(0, legs):
+        for x in range(w):
+            if grid[y][x]:
+                out[y + drop][x] = grid[y][x]
+    return out
+
+
 def main():
-    sheet = Image.new('RGBA', (44, 24), (0, 0, 0, 0))
+    sheet = Image.new('RGBA', (80, 72), (0, 0, 0, 0))
     p = sheet.load()
-    for name, rows, eyes, ox in FAMILY:
+    for row, (name, rows, eyes, legs) in enumerate(FAMILY):
         grid = colours(rows, eyes)
-        oy = 24 - len(rows)
-        for y, row in enumerate(grid):
-            for x, col in enumerate(row):
-                if col:
-                    p[ox + x, oy + y] = rgb(col)
+        frames = [grid, step(grid, legs, True), grid, step(grid, legs, False), kneel(grid, legs)]
+        for f, frame in enumerate(frames):
+            ox, oy = f * 16, row * 24 + 24 - len(frame)
+            for y, line in enumerate(frame):
+                for x, col in enumerate(line):
+                    if col:
+                        p[ox + x, oy + y] = rgb(col)
     out = ROOT / 'public/sprites/family.png'
     sheet.save(out)
-    sheet.resize((44 * 6, 24 * 6), Image.NEAREST).save(ROOT / 'art/gen/family-preview.png')
+    sheet.resize((80 * 6, 72 * 6), Image.NEAREST).save(ROOT / 'art/gen/family-preview.png')
     print('wrote', out, sheet.size)
 
 
