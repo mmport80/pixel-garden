@@ -581,6 +581,9 @@ eventText s e =
         CameoVisited name line ->
             Just (name ++ ": " ++ line)
 
+        JobDone _ id ->
+            Just ("Job done on the " ++ String.toLower (plantName s id))
+
         HintGiven text ->
             Just ("Old neighbour: " ++ text)
 

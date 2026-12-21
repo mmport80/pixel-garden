@@ -13,6 +13,7 @@ import Dict
 import Sim.Calendar as Calendar
 import Sim.Garden as Garden exposing (Place(..))
 import Sim.Life as Life
+import Sim.Jobs as Jobs
 import Sim.Meter as Meter
 import Sim.Plants as Plants
 import Sim.Rng as Rng
@@ -82,7 +83,11 @@ apply action s =
                     toggleCover i s
 
                 ( Hands, Just (Occupied ps) ) ->
-                    harvest i ps s
+                    if Jobs.available s ps then
+                        doJob i ps s
+
+                    else
+                        harvest i ps s
 
                 ( Hands, Just (Dead _) ) ->
                     ( setSlot i Empty s, [ SlotCleared i ] )
@@ -119,6 +124,22 @@ award delta ( s, events ) =
 
             ( s2, actual ) ->
                 ( s2, events ++ [ MeterChanged actual ] )
+
+
+
+-- JOBS
+
+
+{-| Do a gardener's job: +1 meter, and the plant keeps the bonus for its harvest.
+-}
+doJob : Int -> PlantState -> GameState -> ( GameState, List GameEvent )
+doJob i ps s =
+    case Content.plantById ps.plant s.content of
+        Just plant ->
+            award 1 ( setSlot i (Occupied { ps | jobDone = True }) s, [ JobDone i plant.id ] )
+
+        Nothing ->
+            ( s, [] )
 
 
 
@@ -179,6 +200,7 @@ sow i plantId s =
                     , regrowsLeft = plant.regrowPicks
                     , flattened = False
                     , blighted = False
+                    , jobDone = False
                     }
             in
             ( setSlot i (Occupied ps) s, [ PlantSown i plant.id ] )
@@ -200,11 +222,13 @@ harvest i ps s =
                         not (Dict.member plant.id s.harvests)
 
                     base =
-                        if ps.flattened || ps.blighted then
+                        (if ps.flattened || ps.blighted then
                             max 1 (plant.harvestMeter // 2)
 
-                        else
+                         else
                             plant.harvestMeter
+                        )
+                            + (if ps.jobDone then Jobs.harvestBonus plant else 0)
 
                     value =
                         base
@@ -584,7 +608,7 @@ growPlant s ctx i plant ps =
         Nothing ->
             let
                 gale =
-                    ctx.weather == Gale && openBed && plant.tall && not ps.flattened && (stageNow == Mature || stageNow == Ready) && roll 2 < rules.flattenChance
+                    ctx.weather == Gale && openBed && plant.tall && not ps.flattened && (stageNow == Mature || stageNow == Ready) && roll 2 < (if Jobs.tiedIn ps plant then rules.flattenChance / 2 else rules.flattenChance)
 
                 blightLands =
                     ctx.blightDay

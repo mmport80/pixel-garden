@@ -78,7 +78,8 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
-      "colour": "#D8B060"
+      "colour": "#D8B060",
+      "job": "earth_up"
     },
     {
       "id": "potato_maincrop",
@@ -102,7 +103,8 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
-      "colour": "#B88A50"
+      "colour": "#B88A50",
+      "job": "earth_up"
     },
     {
       "id": "tomato",
@@ -128,7 +130,8 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
-      "colour": "#D84A3A"
+      "colour": "#D84A3A",
+      "job": "tie_in"
     },
     {
       "id": "chilli",
@@ -227,7 +230,8 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
-      "colour": "#E88A2A"
+      "colour": "#E88A2A",
+      "job": "thin_out"
     },
     {
       "id": "beetroot",
@@ -251,7 +255,8 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
-      "colour": "#9A2A4A"
+      "colour": "#9A2A4A",
+      "job": "thin_out"
     },
     {
       "id": "lettuce",
@@ -326,7 +331,8 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
-      "colour": "#F2C230"
+      "colour": "#F2C230",
+      "job": "tie_in"
     },
     {
       "id": "sweet_pea",
@@ -351,7 +357,8 @@ json =
       "regrowPicks": 99,
       "regrowPoints": 3,
       "neverOver": true,
-      "colour": "#B070E0"
+      "colour": "#B070E0",
+      "job": "tie_in"
     },
     {
       "id": "marigold",

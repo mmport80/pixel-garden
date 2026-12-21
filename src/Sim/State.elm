@@ -42,6 +42,7 @@ type alias PlantState =
     , regrowsLeft : Int
     , flattened : Bool
     , blighted : Bool
+    , jobDone : Bool
     }
 
 
@@ -117,6 +118,7 @@ type GameEvent
     | PlantDrooped Int String
     | PlantDied Int String DeathCause
     | PlantFlattened Int String
+    | JobDone Int String
     | PlantBlighted Int String
     | MistRose
     | CropHarvested Int String Int

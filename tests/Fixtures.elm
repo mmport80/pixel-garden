@@ -16,7 +16,7 @@ json =
   "plants": [
     { "id": "potato", "name": "Potatoes", "tender": false, "tall": false, "blightProne": true, "frostProof": false, "rotProof": false,
       "sowSeasons": ["early_spring", "main_sowing"], "stageWeeks": [2, 3, 5, 5], "waterNeed": 1,
-      "harvestMeter": 4, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#D8B060" },
+      "harvestMeter": 4, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#D8B060", "job": "earth_up" },
     { "id": "lettuce", "name": "Lettuce", "tender": false, "tall": false, "blightProne": false, "frostProof": false, "rotProof": false,
       "sowSeasons": ["main_sowing"], "stageWeeks": [1, 2, 2, 2], "waterNeed": 1,
       "harvestMeter": 1, "regrowPicks": 2, "regrowPoints": 2, "neverOver": false, "colour": "#8AD06A" },

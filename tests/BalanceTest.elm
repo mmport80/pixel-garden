@@ -18,6 +18,7 @@ import Expect
 import Json.Decode as D
 import RealContent
 import Sim.Garden as Garden exposing (Place(..))
+import Sim.Jobs as Jobs
 import Sim.Plants as Plants
 import Sim.Rng as Rng
 import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Slot(..), Tool(..))
@@ -286,7 +287,7 @@ decide style s botRng =
 
         -- the casual player does only a random half of these
         optional =
-            fleeceChores s ++ sowChores style s
+            jobChores s ++ fleeceChores s ++ sowChores style s
     in
     case style of
         Attentive ->
@@ -318,6 +319,26 @@ keepHalf rng0 chores =
         )
         ( [], rng0 )
         chores
+
+
+{-| Do each job that is due. A job is a Hands tap on the plant.
+-}
+jobChores : GameState -> List (List Action)
+jobChores s =
+    List.indexedMap Tuple.pair s.slots
+        |> List.filterMap
+            (\( i, slot ) ->
+                case slot of
+                    Occupied ps ->
+                        if Jobs.available s ps then
+                            Just [ SelectTool Hands, TapSlot i ]
+
+                        else
+                            Nothing
+
+                    _ ->
+                        Nothing
+            )
 
 
 harvestChores : GameState -> List (List Action)

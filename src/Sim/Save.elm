@@ -318,6 +318,7 @@ encodeSlot slot =
                 , ( "regrowsLeft", E.int ps.regrowsLeft )
                 , ( "flattened", E.bool ps.flattened )
                 , ( "blighted", E.bool ps.blighted )
+                , ( "jobDone", E.bool ps.jobDone )
                 ]
 
 
@@ -332,6 +333,7 @@ plantStateDecoder =
         |> andMap (intOr "regrowsLeft" 0)
         |> andMap (boolOr "flattened" False)
         |> andMap (boolOr "blighted" False)
+        |> andMap (boolOr "jobDone" False)
 
 
 slotDecoder : Decoder Slot

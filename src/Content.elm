@@ -44,6 +44,7 @@ type alias Plant =
     , regrowPoints : Float
     , neverOver : Bool
     , colour : Color
+    , job : Maybe String
     }
 
 
@@ -331,6 +332,7 @@ plantDecoder =
         |> andMap (D.field "regrowPoints" D.float)
         |> andMap (D.field "neverOver" D.bool)
         |> andMap (D.field "colour" colourDecoder)
+        |> andMap (D.maybe (D.field "job" D.string))
 
 
 fourStages : List Float -> Decoder (List Float)

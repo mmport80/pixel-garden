@@ -11,6 +11,7 @@ import Color exposing (Color)
 import Content exposing (Palette)
 import Sim.Calendar as Calendar
 import Sim.Garden as Garden exposing (Place(..))
+import Sim.Jobs as Jobs
 import Sim.Plants as Plants
 import Sim.State exposing (..)
 import Sim.Step as Step
@@ -172,6 +173,13 @@ slotView s i slot =
                                    )
                                 ++ (if ps.blighted then
                                         [ shapes [ fill (Color.rgb255 0x6A 0x3A 0x20) ] [ rect ( x + 5, y + 5 ) 4 3, rect ( x + 14, y + 10 ) 3 4 ] ]
+
+                                    else
+                                        []
+                                   )
+                                -- a small yellow mark: a job is due here
+                                ++ (if Jobs.available s ps then
+                                        [ shapes [ fill (Color.rgb255 0xF2 0xC9 0x4C) ] [ rect ( x + 19, y + 2 ) 4 4 ] ]
 
                                     else
                                         []
