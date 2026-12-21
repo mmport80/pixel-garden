@@ -1,0 +1,9 @@
+{
+  "startMoisture": 2,
+  "maxMoisture": 4,
+  "bedSlots": 3,
+  "goneOverWeeks": 3,
+  "outOfSeasonModifier": 0.3,
+  "summerEvaporation": 1,
+  "lastWeek": 51
+}

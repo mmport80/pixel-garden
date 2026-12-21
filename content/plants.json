@@ -1,0 +1,15 @@
+[
+  {
+    "id": "potato",
+    "name": "Potatoes",
+    "kind": "veg",
+    "tender": false,
+    "sowSeasons": ["early_spring", "main_sowing"],
+    "needsChitting": true,
+    "stageWeeks": [2, 3, 5, 5],
+    "waterPerDay": 1,
+    "risks": ["frost_seedling", "blight"],
+    "harvest": { "meter": 4, "icon": 12 },
+    "sprite": { "sheet": "plants_veg", "row": 0 }
+  }
+]

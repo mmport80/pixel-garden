@@ -1,0 +1,10 @@
+{
+  "start": 50,
+  "floor": 10,
+  "ceiling": 100,
+  "maxDropPerWeek": 10,
+  "sprout": 1,
+  "firstHarvestBonus": 2,
+  "thirsty": -1,
+  "plantDied": -3
+}
