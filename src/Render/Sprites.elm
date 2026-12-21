@@ -3,6 +3,7 @@ module Render.Sprites exposing
     , Sprites
     , cameo
     , empty
+    , garden
     , loaded
     , plant
     , sister
@@ -17,6 +18,7 @@ its own; until one has loaded, the scene draws its plain shapes instead.
                  seed, sprout, growing, mature, ready, thirsty, dead
     soil.png     24 x 24 cells: dry, moist, waterlogged, frosted
     family.png   sister 16 x 24 at x 0, husband 16 x 24 at x 16, son 12 x 14 at x 32
+    garden.png   one 180 x 238 backdrop per season, in seasons.json order
 
 -}
 
@@ -27,6 +29,7 @@ type alias Sprites =
     { plants : Maybe Texture
     , soil : Maybe Texture
     , family : Maybe Texture
+    , garden : Maybe Texture
     }
 
 
@@ -34,11 +37,12 @@ type Sheet
     = Plants
     | Soil
     | Family
+    | Garden
 
 
 empty : Sprites
 empty =
-    { plants = Nothing, soil = Nothing, family = Nothing }
+    { plants = Nothing, soil = Nothing, family = Nothing, garden = Nothing }
 
 
 {-| Relative URLs, so they work under the Pages base path as well as in dev. -}
@@ -47,6 +51,7 @@ sources toMsg =
     [ Texture.loadFromImageUrl "sprites/plants.png" (toMsg Plants)
     , Texture.loadFromImageUrl "sprites/soil.png" (toMsg Soil)
     , Texture.loadFromImageUrl "sprites/family.png" (toMsg Family)
+    , Texture.loadFromImageUrl "sprites/garden.png" (toMsg Garden)
     ]
 
 
@@ -61,6 +66,9 @@ loaded sheet texture sprites =
 
         Family ->
             { sprites | family = texture }
+
+        Garden ->
+            { sprites | garden = texture }
 
 
 cut : Float -> Float -> Float -> Float -> Texture -> Texture
@@ -78,6 +86,12 @@ plant row column sprites =
 soil : Int -> Sprites -> Maybe Texture
 soil column sprites =
     Maybe.map (cut (toFloat column * 24) 0 24 24) sprites.soil
+
+
+{-| The garden backdrop for a season (its place in seasons.json), canvas rows 34 to 271. -}
+garden : Int -> Sprites -> Maybe Texture
+garden row sprites =
+    Maybe.map (cut 0 (toFloat row * 238) 180 238) sprites.garden
 
 
 sister : Sprites -> Maybe Texture

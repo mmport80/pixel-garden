@@ -34,7 +34,7 @@ skyColour s =
 view : Sprites -> Maybe Int -> GameState -> List Renderable
 view sprites picker s =
     List.concat
-        [ background s
+        [ background sprites s
         , List.indexedMap (slotView sprites s) s.slots |> List.concat
         , family sprites s
         , weatherView s
@@ -48,8 +48,34 @@ view sprites picker s =
 -- GROUNDS
 
 
-background : GameState -> List Renderable
-background s =
+background : Sprites -> GameState -> List Renderable
+background sprites s =
+    let
+        seasonRow =
+            List.indexedMap Tuple.pair s.content.seasons
+                |> List.filter (\( _, season ) -> season.id == (Step.currentSeason s).id)
+                |> List.head
+                |> Maybe.map Tuple.first
+                |> Maybe.withDefault 0
+
+        pal =
+            palette s
+
+        rectOf r colour =
+            shapes [ fill colour ] [ rect ( toFloat r.x, toFloat r.y ) (toFloat r.w) (toFloat r.h) ]
+    in
+    case Sprites.garden seasonRow sprites of
+        Just backdrop ->
+            [ shapes [ fill pal.sky ] [ rect ( 0, 0 ) 180 320 ]
+            , texture [] ( 0, 34 ) backdrop
+            ]
+
+        Nothing ->
+            flatBackground s
+
+
+flatBackground : GameState -> List Renderable
+flatBackground s =
     let
         pal =
             palette s
