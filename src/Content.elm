@@ -55,6 +55,9 @@ type alias Season =
     , lastWeek : Int
     , ticksPerWeek : Int
     , growth : Float
+
+    -- whether the greenhouse and windowsill dry out this season (not in the cold months)
+    , indoorDrying : Bool
     }
 
 
@@ -353,6 +356,7 @@ seasonDecoder =
         |> andMap (D.field "lastWeek" D.int)
         |> andMap (D.field "ticksPerWeek" D.int)
         |> andMap (D.field "growth" D.float)
+        |> andMap (D.oneOf [ D.field "indoorDrying" D.bool, D.succeed True ])
 
 
 weightsDecoder : Decoder Weights

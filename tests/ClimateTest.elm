@@ -234,6 +234,26 @@ suite =
 
                         _ ->
                             Expect.fail "the greenhouse courgette was lost"
+            , test "the greenhouse doesn't dry out in the cold months" <|
+                \_ ->
+                    let
+                        ( after, _ ) =
+                            fresh 1
+                                |> allWeather onlySunny
+                                |> weeks 3
+                    in
+                    (placeOf Greenhouse after).moisture
+                        |> Expect.equal (placeOf Greenhouse (fresh 1)).moisture
+            , test "the greenhouse dries out in the growing months" <|
+                \_ ->
+                    let
+                        ( after, _ ) =
+                            fresh 6
+                                |> allWeather onlySunny
+                                |> weeks 2
+                    in
+                    (placeOf Greenhouse after).moisture
+                        |> Expect.lessThan (placeOf Greenhouse (fresh 6)).moisture
             , test "a grown hardy crop survives frost" <|
                 \_ ->
                     let

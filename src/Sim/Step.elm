@@ -279,7 +279,8 @@ harvest i ps s =
 
 
 {-| Moisture lost in one week to evaporation. Outdoor beds dry only in summer;
-the greenhouse and windowsill dry every week.
+the greenhouse and windowsill dry every week except in the cold months
+(`indoorDrying` in seasons.json), when a glasshouse barely needs watering.
 -}
 weeklyDrop : Rules -> Season -> Place -> Int
 weeklyDrop rules season place =
@@ -292,10 +293,18 @@ weeklyDrop rules season place =
                 0
 
         Greenhouse ->
-            rules.greenhouseDrop
+            if season.indoorDrying then
+                rules.greenhouseDrop
+
+            else
+                0
 
         Windowsill ->
-            rules.windowsillDrop
+            if season.indoorDrying then
+                rules.windowsillDrop
+
+            else
+                0
 
 
 rainWater : Rules -> Weather -> Int

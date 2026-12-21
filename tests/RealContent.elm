@@ -440,7 +440,8 @@ json =
       "firstWeek": 1,
       "lastWeek": 5,
       "ticksPerWeek": 400,
-      "growth": 0.4
+      "growth": 0.4,
+      "indoorDrying": false
     },
     {
       "id": "winter",
@@ -448,7 +449,8 @@ json =
       "firstWeek": 6,
       "lastWeek": 18,
       "ticksPerWeek": 150,
-      "growth": 0.25
+      "growth": 0.25,
+      "indoorDrying": false
     },
     {
       "id": "early_spring",
@@ -456,7 +458,8 @@ json =
       "firstWeek": 19,
       "lastWeek": 22,
       "ticksPerWeek": 700,
-      "growth": 0.6
+      "growth": 0.6,
+      "indoorDrying": true
     },
     {
       "id": "main_sowing",
@@ -464,7 +467,8 @@ json =
       "firstWeek": 23,
       "lastWeek": 31,
       "ticksPerWeek": 1000,
-      "growth": 1
+      "growth": 1,
+      "indoorDrying": true
     },
     {
       "id": "summer",
@@ -472,7 +476,8 @@ json =
       "firstWeek": 32,
       "lastWeek": 44,
       "ticksPerWeek": 1000,
-      "growth": 1.2
+      "growth": 1.2,
+      "indoorDrying": true
     },
     {
       "id": "autumn",
@@ -480,7 +485,8 @@ json =
       "firstWeek": 45,
       "lastWeek": 51,
       "ticksPerWeek": 800,
-      "growth": 0.8
+      "growth": 0.8,
+      "indoorDrying": true
     }
   ],
   "meter": {

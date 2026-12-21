@@ -302,11 +302,11 @@ suite =
                         , \_ -> moistureOf (Bed 0) s |> Expect.equal 2
                         ]
                         ()
-            , test "the greenhouse dries every week, the outdoor beds do not in late autumn" <|
+            , test "the greenhouse dries each week in the growing months, the outdoor beds only in summer" <|
                 \_ ->
                     let
                         ( s, _ ) =
-                            weeks 1 (fresh 1)
+                            weeks 1 (fresh 6)
                     in
                     Expect.all
                         [ \_ -> moistureOf Greenhouse s |> Expect.equal 1

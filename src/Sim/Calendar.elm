@@ -58,4 +58,4 @@ seasonFor seasons week =
 
                 Nothing ->
                     -- unreachable: the decoder rejects an empty season list
-                    { id = "", name = "", firstWeek = 1, lastWeek = 51, ticksPerWeek = 600, growth = 1 }
+                    { id = "", name = "", firstWeek = 1, lastWeek = 51, ticksPerWeek = 600, growth = 1, indoorDrying = True }

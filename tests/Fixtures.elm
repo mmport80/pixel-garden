@@ -31,7 +31,7 @@ json =
       "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#E8E0C8" }
   ],
   "seasons": [
-    { "id": "late_autumn", "name": "Late autumn", "firstWeek": 1, "lastWeek": 5, "ticksPerWeek": 4, "growth": 0.4 },
+    { "id": "late_autumn", "name": "Late autumn", "firstWeek": 1, "lastWeek": 5, "ticksPerWeek": 4, "growth": 0.4, "indoorDrying": false },
     { "id": "main_sowing", "name": "Main sowing", "firstWeek": 6, "lastWeek": 40, "ticksPerWeek": 4, "growth": 1.0 },
     { "id": "summer", "name": "Summer", "firstWeek": 41, "lastWeek": 51, "ticksPerWeek": 4, "growth": 1.2 }
   ],
