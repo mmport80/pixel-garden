@@ -8,10 +8,12 @@ sister) gardens an Irish back garden for one year, from 1 November to her birthd
 
 The docs in `docs/` are the spec. When they disagree, the more specific doc wins:
 
-1. `docs/01-game-mechanics.md`: rules, numbers, calendar, story beats. Authoritative for gameplay.
-2. `docs/02-art-style.md`: resolution, palette, sprites, drawing guidelines, asset list.
-3. `docs/03-tech-approach.md`: stack, architecture, save format, project layout, milestones.
-4. `docs/00-design.md`: the original one-page design; a summary of the above.
+1. `docs/04-core-loop.md`: the second-pass core loop (turn-based weeks, daylight, jobs,
+   weeds and slugs, requests). It replaces the real-time clock, tool bar and pacing in 01.
+2. `docs/01-game-mechanics.md`: rules, numbers, calendar, story beats. Authoritative for gameplay.
+3. `docs/02-art-style.md`: resolution, palette, sprites, drawing guidelines, asset list.
+4. `docs/03-tech-approach.md`: stack, architecture, save format, project layout, milestones.
+5. `docs/00-design.md`: the original one-page design; a summary of the above.
 
 ## Stack
 
