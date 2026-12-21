@@ -1,9 +1,11 @@
 module SimTest exposing (suite)
 
+import Content
 import Dict
 import Expect
 import Fixtures exposing (fresh)
 import Sim.Calendar as Calendar
+import Sim.Garden as Garden exposing (Place(..))
 import Sim.Meter as Meter
 import Sim.Plants as Plants
 import Sim.Rng as Rng
@@ -29,9 +31,21 @@ ticks n s =
         (List.range 1 n)
 
 
+{-| Apply an action and keep the state.
+-}
+act : Action -> GameState -> GameState
+act a s =
+    Step.apply a s |> Tuple.first
+
+
 tap : Int -> GameState -> GameState
-tap i s =
-    Step.apply (TapSlot i) s |> Tuple.first
+tap i =
+    act (TapSlot i)
+
+
+sow : Int -> String -> GameState -> GameState
+sow i plantId =
+    act (Sow i plantId)
 
 
 withTool : Tool -> GameState -> GameState
@@ -42,6 +56,16 @@ withTool t s =
 setMeter : Int -> GameState -> GameState
 setMeter m s =
     { s | meter = m }
+
+
+slotAt : Int -> GameState -> Slot
+slotAt i s =
+    List.drop i s.slots |> List.head |> Maybe.withDefault Empty
+
+
+moistureOf : Place -> GameState -> Int
+moistureOf place s =
+    List.drop (Garden.placeIndex place) s.moisture |> List.head |> Maybe.withDefault -1
 
 
 {-| 4 ticks per week in the fixtures.
@@ -61,6 +85,27 @@ suite =
                 \_ -> Calendar.dateLabel 20 |> Expect.equal "14 March"
             , test "week 51 is 17 October" <|
                 \_ -> Calendar.dateLabel 51 |> Expect.equal "17 October"
+            ]
+        , describe "garden layout"
+            [ test "slots 0 to 14 are the five beds, three each" <|
+                \_ ->
+                    [ Garden.placeOf 0, Garden.placeOf 2, Garden.placeOf 14 ]
+                        |> Expect.equal [ Bed 0, Bed 0, Bed 4 ]
+            , test "slots 15 to 18 are the greenhouse" <|
+                \_ -> Garden.placeOf 18 |> Expect.equal Greenhouse
+            , test "slots 19 to 21 are the windowsill" <|
+                \_ -> Garden.placeOf 21 |> Expect.equal Windowsill
+            , test "a new garden has 22 slots and one moisture value per place" <|
+                \_ ->
+                    let
+                        s =
+                            fresh 6
+                    in
+                    Expect.all
+                        [ \_ -> List.length s.slots |> Expect.equal Garden.slotCount
+                        , \_ -> List.length s.moisture |> Expect.equal Garden.placeCount
+                        ]
+                        ()
             ]
         , describe "rng"
             [ test "is deterministic" <|
@@ -83,38 +128,75 @@ suite =
 
                         Nothing ->
                             Expect.fail "no plants"
-            ]
-        , describe "step"
-            [ test "a week passes after ticksPerWeek ticks" <|
-                \_ -> ticks 4 (fresh 1) |> Tuple.first |> .week |> Expect.equal 2
-            , test "sowing uses the Seeds tool on an empty slot" <|
+            , test "a greenhouse grows faster than the open bed, within its limits" <|
                 \_ ->
-                    case (tap 0 (fresh 6)).slots of
-                        (Occupied ps) :: _ ->
+                    let
+                        s =
+                            fresh 1
+
+                        season =
+                            Step.currentSeason s
+
+                        ps =
+                            { plant = "potato", points = 0, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0 }
+                    in
+                    Expect.all
+                        [ \_ -> Plants.weeklyGrowth s.content.rules (Bed 0) season ps |> Expect.within (Expect.Absolute 0.0001) 0.4
+                        , \_ -> Plants.weeklyGrowth s.content.rules Greenhouse season ps |> Expect.within (Expect.Absolute 0.0001) 0.7
+                        ]
+                        ()
+            , test "a windowsill plant stops at Growing" <|
+                \_ ->
+                    case List.head (fresh 6).content.plants of
+                        Just p ->
+                            Plants.pointCap Windowsill p
+                                |> (\cap -> Plants.stage p cap)
+                                |> Expect.equal Growing
+
+                        Nothing ->
+                            Expect.fail "no plants"
+            ]
+        , describe "sowing"
+            [ test "a crop sown in its season is not out of season" <|
+                \_ ->
+                    case slotAt 0 (fresh 6 |> sow 0 "potato") of
+                        Occupied ps ->
                             Expect.equal False ps.outOfSeason
 
                         _ ->
                             Expect.fail "nothing was sown"
-            , test "sowing in late autumn is out of season" <|
+            , test "sowing in late autumn is out of season for potatoes" <|
                 \_ ->
-                    case (tap 0 (fresh 1)).slots of
-                        (Occupied ps) :: _ ->
+                    case slotAt 0 (fresh 1 |> sow 0 "potato") of
+                        Occupied ps ->
                             Expect.equal True ps.outOfSeason
 
                         _ ->
                             Expect.fail "nothing was sown"
-            , test "a potato grows from seed to harvest" <|
+            , test "sowing only fills an empty slot" <|
+                \_ ->
+                    let
+                        s =
+                            fresh 6 |> sow 0 "potato"
+                    in
+                    sow 0 "lettuce" s |> slotAt 0 |> Expect.equal (slotAt 0 s)
+            , test "tapping an empty slot with the Seeds tool does not sow" <|
+                \_ ->
+                    tap 0 (fresh 6) |> slotAt 0 |> Expect.equal Empty
+            ]
+        , describe "growth"
+            [ test "a potato grows from seed to harvest" <|
                 \_ ->
                     let
                         -- 15 points at growth 1.0: Ready after 15 weeks; meter 50 + 1 sprout + 4 + 2 first harvest
                         grown =
-                            fresh 6 |> tap 0 |> weeks 15 |> Tuple.first
+                            fresh 6 |> sow 0 "potato" |> weeks 15 |> Tuple.first
 
                         harvested =
                             grown |> withTool Hands |> tap 0
                     in
                     Expect.all
-                        [ \_ -> Expect.equal Empty (List.head harvested.slots |> Maybe.withDefault (Dead ""))
+                        [ \_ -> Expect.equal Empty (slotAt 0 harvested)
                         , \_ -> Expect.equal (Just 1) (Dict.get "potato" harvested.harvests)
                         , \_ -> Expect.equal 57 harvested.meter
                         ]
@@ -123,7 +205,7 @@ suite =
                 \_ ->
                     let
                         dry =
-                            fresh 6 |> tap 0 |> (\s -> { s | moisture = 0 })
+                            fresh 6 |> sow 0 "potato" |> (\s -> { s | moisture = List.repeat Garden.placeCount 0 })
 
                         ( afterOne, ev1 ) =
                             weeks 1 dry
@@ -134,16 +216,53 @@ suite =
                     Expect.all
                         [ \_ -> Expect.equal True (List.any (\e -> e == PlantDrooped 0 "potato") ev1)
                         , \_ -> Expect.equal True (List.any (\e -> e == PlantDied 0 "potato" Thirst) ev2)
-                        , \_ -> Expect.equal (Dead "potato") (List.head afterTwo.slots |> Maybe.withDefault Empty)
+                        , \_ -> Expect.equal (Dead "potato") (slotAt 0 afterTwo)
                         ]
                         ()
             , test "a Ready crop goes over after 3 weeks" <|
                 \_ ->
                     let
-                        ( s, evs ) =
-                            fresh 6 |> tap 0 |> weeks 19
+                        ( s, _ ) =
+                            fresh 6 |> sow 0 "potato" |> weeks 19
                     in
-                    Expect.equal True (List.any (\e -> e == PlantDied 0 "potato" GoneOver) evs || List.head s.slots == Just (Dead "potato"))
+                    Expect.equal (Dead "potato") (slotAt 0 s)
+            , test "a cut-and-come-again crop is picked again, then cleared" <|
+                \_ ->
+                    let
+                        -- lettuce: 7 points to Ready, then 2 points per regrowth, 2 regrowths
+                        firstPick =
+                            fresh 6 |> sow 0 "lettuce" |> weeks 7 |> Tuple.first |> withTool Hands |> tap 0
+
+                        regrowing =
+                            case slotAt 0 firstPick of
+                                Occupied ps ->
+                                    ( ps.regrowsLeft, ps.points )
+
+                                _ ->
+                                    ( -1, -1 )
+
+                        -- the second pick uses up the last regrowth; the next pick clears the slot
+                        secondPick =
+                            firstPick |> weeks 2 |> Tuple.first |> tap 0
+
+                        thirdPick =
+                            secondPick |> weeks 2 |> Tuple.first |> tap 0
+
+                        leftAfterSecond =
+                            case slotAt 0 secondPick of
+                                Occupied ps ->
+                                    ps.regrowsLeft
+
+                                _ ->
+                                    -1
+                    in
+                    Expect.all
+                        [ \_ -> Expect.equal ( 1, 5 ) regrowing
+                        , \_ -> Expect.equal 2 (Dict.get "lettuce" secondPick.harvests |> Maybe.withDefault 0)
+                        , \_ -> Expect.equal 0 leftAfterSecond
+                        , \_ -> Expect.equal Empty (slotAt 0 thirdPick)
+                        ]
+                        ()
             , test "the year ends at week 51" <|
                 \_ ->
                     let
@@ -156,12 +275,75 @@ suite =
                         , \_ -> Expect.equal 1 (List.length (List.filter ((==) YearEnded) evs))
                         ]
                         ()
+            , test "a whole year runs with every slot sown" <|
+                \_ ->
+                    let
+                        full =
+                            List.foldl (\i st -> sow i "potato" st) (fresh 6) (List.range 0 (Garden.slotCount - 1))
+
+                        ( s, evs ) =
+                            weeks 60 full
+                    in
+                    Expect.all
+                        [ \_ -> Expect.equal True s.finished
+                        , \_ -> Expect.equal 1 (List.length (List.filter ((==) YearEnded) evs))
+                        ]
+                        ()
+            ]
+        , describe "places"
+            [ test "the greenhouse shares one moisture value and caps at 3 when watered" <|
+                \_ ->
+                    let
+                        s =
+                            fresh 6 |> withTool Can |> tap 15 |> tap 18 |> tap 16
+                    in
+                    Expect.all
+                        [ \_ -> moistureOf Greenhouse s |> Expect.equal 3
+                        , \_ -> moistureOf (Bed 0) s |> Expect.equal 2
+                        ]
+                        ()
+            , test "the greenhouse dries every week, the outdoor beds do not in late autumn" <|
+                \_ ->
+                    let
+                        ( s, _ ) =
+                            weeks 1 (fresh 1)
+                    in
+                    Expect.all
+                        [ \_ -> moistureOf Greenhouse s |> Expect.equal 1
+                        , \_ -> moistureOf (Bed 0) s |> Expect.equal 2
+                        ]
+                        ()
+            , test "a windowsill plant stays at Growing however long it lives" <|
+                \_ ->
+                    let
+                        -- a potato already near Growing's end, on a windowsill that is kept moist
+                        near =
+                            fresh 6
+                                |> sow 19 "potato"
+                                |> (\s -> { s | slots = List.indexedMap (\i sl -> if i == 19 then Occupied { plant = "potato", points = 9.9, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0 } else sl) s.slots })
+                                |> (\s -> { s | moisture = List.indexedMap (\j m -> if j == 6 then 4 else m) s.moisture })
+
+                        ( after, _ ) =
+                            weeks 1 near
+                    in
+                    case ( Content.plantById "potato" after.content, slotAt 19 after ) of
+                        ( Just plant, Occupied ps ) ->
+                            Expect.all
+                                [ \_ -> Plants.stage plant ps.points |> Expect.equal Growing
+                                , \_ -> Expect.atMost 9.999 ps.points
+                                ]
+                                ()
+
+                        _ ->
+                            Expect.fail "the windowsill plant was lost"
             ]
         , describe "meter"
             [ test "never drops below the floor" <|
                 \_ ->
                     Meter.change -100 (setMeter 12 (fresh 1))
-                        |> Tuple.first |> .meter |> Expect.equal 10
+                        |> Tuple.first
+                        |> .meter
+                        |> Expect.equal 10
             , test "drops by at most 10 in a week" <|
                 \_ ->
                     Meter.change -50 (fresh 1) |> Tuple.second |> Expect.equal -10
@@ -181,9 +363,30 @@ suite =
                 \_ ->
                     let
                         s =
-                            fresh 6 |> tap 0 |> weeks 3 |> Tuple.first
+                            fresh 6 |> sow 0 "potato" |> sow 15 "lettuce" |> weeks 3 |> Tuple.first
                     in
                     Save.decode s.content (Save.encode s) |> Expect.equal (Ok s)
+            , test "upgrades a version 1 save: one moisture value becomes one per place" <|
+                \_ ->
+                    let
+                        v1 =
+                            """{"version":1,"week":6,"tick":0,"rng":5,"meter":50,"meterDrop":0,"moisture":3,
+                               "slots":[{"kind":"plant","plant":"potato","points":2,"drooped":false,"readyWeeks":0,"outOfSeason":false}],
+                               "tool":"seeds","harvests":{},"finished":false}"""
+                    in
+                    case Save.decode (fresh 1).content v1 of
+                        Ok s ->
+                            Expect.all
+                                [ \_ -> s.moisture |> Expect.equal (List.repeat Garden.placeCount 3)
+                                , \_ -> List.length s.slots |> Expect.equal Garden.slotCount
+                                , \_ ->
+                                    slotAt 0 s
+                                        |> Expect.equal (Occupied { plant = "potato", points = 2, drooped = False, readyWeeks = 0, outOfSeason = False, regrowsLeft = 0 })
+                                ]
+                                ()
+
+                        Err e ->
+                            Expect.fail (Debug.toString e)
             , test "rejects an unknown version" <|
                 \_ ->
                     case Save.decode (fresh 1).content "{\"version\":99}" of
@@ -194,3 +397,4 @@ suite =
                             Expect.fail "should not decode"
             ]
         ]
+

@@ -1,6 +1,7 @@
-module Sim.Plants exposing (stage, totalPoints, weeklyGrowth)
+module Sim.Plants exposing (pointCap, stage, totalPoints, weeklyGrowth)
 
-import Content exposing (Plant, Season)
+import Content exposing (Plant, Rules, Season)
+import Sim.Garden exposing (Place(..))
 import Sim.State exposing (PlantState, Stage(..))
 
 
@@ -35,17 +36,42 @@ stage plant points =
             Seed
 
 
-{-| Season multiplier x place modifier x plant modifier. The place modifier is
-1.0 for the open bed for now (compost, fleece and greenhouse come later).
+{-| The most points a plant can hold. A windowsill plant stops just short of
+Mature, so it stays at Growing until it is moved out.
 -}
-weeklyGrowth : Float -> Season -> PlantState -> Float
-weeklyGrowth outOfSeasonModifier season ps =
+pointCap : Place -> Plant -> Float
+pointCap place plant =
+    case ( place, plant.stageWeeks ) of
+        ( Windowsill, [ a, b, c, _ ] ) ->
+            a + b + c - 0.001
+
+        _ ->
+            totalPoints plant
+
+
+{-| Season multiplier x place rate x plant modifier, for one week.
+-}
+weeklyGrowth : Rules -> Place -> Season -> PlantState -> Float
+weeklyGrowth rules place season ps =
     let
+        placeRate =
+            case place of
+                Bed _ ->
+                    season.growth
+
+                Greenhouse ->
+                    clamp rules.greenhouseMinGrowth
+                        rules.greenhouseMaxGrowth
+                        (season.growth + rules.greenhouseGrowthBonus)
+
+                Windowsill ->
+                    season.growth * rules.windowsillGrowth
+
         plantModifier =
             if ps.outOfSeason then
-                outOfSeasonModifier
+                rules.outOfSeasonModifier
 
             else
                 1.0
     in
-    season.growth * 1.0 * plantModifier
+    placeRate * plantModifier

@@ -1,19 +1,32 @@
-module Sim.Step exposing (apply, currentSeason, step)
+module Sim.Step exposing (apply, currentSeason, moistureAt, step)
 
 {-| The whole simulation. Pure: no ports, no browser packages.
 -}
 
-import Content exposing (Plant)
+import Content exposing (Plant, Rules, Season)
 import Dict
 import Sim.Calendar as Calendar
+import Sim.Garden as Garden exposing (Place(..))
 import Sim.Meter as Meter
 import Sim.Plants as Plants
 import Sim.State exposing (..)
 
 
-currentSeason : GameState -> Content.Season
+currentSeason : GameState -> Season
 currentSeason s =
     Calendar.seasonFor s.content.seasons s.week
+
+
+moistureAt : Place -> GameState -> Int
+moistureAt place s =
+    List.drop (Garden.placeIndex place) s.moisture
+        |> List.head
+        |> Maybe.withDefault 0
+
+
+setMoisture : Place -> Int -> GameState -> GameState
+setMoisture place n s =
+    { s | moisture = List.indexedMap (\j old -> if j == Garden.placeIndex place then n else old) s.moisture }
 
 
 {-| One simulation tick (a tenth of a second).
@@ -40,11 +53,8 @@ apply action s =
 
         TapSlot i ->
             case ( s.tool, slotAt i s ) of
-                ( Seeds, Just Empty ) ->
-                    sow i s
-
                 ( Can, Just _ ) ->
-                    ( { s | moisture = min s.content.rules.maxMoisture (s.moisture + 1) }, [ BedWatered ] )
+                    water i s
 
                 ( Hands, Just (Occupied ps) ) ->
                     harvest i ps s
@@ -52,8 +62,12 @@ apply action s =
                 ( Hands, Just (Dead _) ) ->
                     ( setSlot i Empty s, [ SlotCleared i ] )
 
+                -- Seeds on an empty slot opens the picker in the UI; the sow is a separate action.
                 _ ->
                     ( s, [] )
+
+        Sow i plantId ->
+            sow i plantId s
 
 
 slotAt : Int -> GameState -> Maybe Slot
@@ -83,16 +97,37 @@ award delta ( s, events ) =
 
 
 
+-- WATERING
+
+
+water : Int -> GameState -> ( GameState, List GameEvent )
+water i s =
+    let
+        place =
+            Garden.placeOf i
+
+        cap =
+            case place of
+                Greenhouse ->
+                    s.content.rules.greenhouseMaxWater
+
+                _ ->
+                    s.content.rules.maxMoisture
+
+        new =
+            min cap (moistureAt place s + 1)
+    in
+    ( setMoisture place new s, [ BedWatered ] )
+
+
+
 -- SOWING AND HARVEST
 
 
-sow : Int -> GameState -> ( GameState, List GameEvent )
-sow i s =
-    case List.head s.content.plants of
-        Nothing ->
-            ( s, [] )
-
-        Just plant ->
+sow : Int -> String -> GameState -> ( GameState, List GameEvent )
+sow i plantId s =
+    case ( slotAt i s, Content.plantById plantId s.content ) of
+        ( Just Empty, Just plant ) ->
             let
                 ps =
                     { plant = plant.id
@@ -100,9 +135,13 @@ sow i s =
                     , drooped = False
                     , readyWeeks = 0
                     , outOfSeason = not (List.member (currentSeason s).id plant.sowSeasons)
+                    , regrowsLeft = plant.regrowPicks
                     }
             in
             ( setSlot i (Occupied ps) s, [ PlantSown i plant.id ] )
+
+        _ ->
+            ( s, [] )
 
 
 harvest : Int -> PlantState -> GameState -> ( GameState, List GameEvent )
@@ -123,13 +162,29 @@ harvest i ps s =
                                 0
                               )
 
-                    s1 =
+                    picked =
                         { s
                             | harvests = Dict.update plant.id (Maybe.withDefault 0 >> (+) 1 >> Just) s.harvests
                         }
-                            |> setSlot i Empty
+
+                    after =
+                        if ps.regrowsLeft > 0 then
+                            -- cut and come again: back to the stage that gives the next pick
+                            setSlot i
+                                (Occupied
+                                    { ps
+                                        | points = Plants.totalPoints plant - plant.regrowPoints
+                                        , readyWeeks = 0
+                                        , drooped = False
+                                        , regrowsLeft = ps.regrowsLeft - 1
+                                    }
+                                )
+                                picked
+
+                        else
+                            setSlot i Empty picked
                 in
-                award value ( s1, [ CropHarvested i plant.id value ] )
+                award value ( after, [ CropHarvested i plant.id value ] )
 
             else
                 ( s, [] )
@@ -140,6 +195,26 @@ harvest i ps s =
 
 
 -- THE WEEKLY STEP
+
+
+{-| Moisture lost in one week. Outdoor beds dry only in summer; the greenhouse
+and windowsill dry every week.
+-}
+weeklyDrop : Rules -> Season -> Place -> Int
+weeklyDrop rules season place =
+    case place of
+        Bed _ ->
+            if season.id == "summer" then
+                rules.summerEvaporation
+
+            else
+                0
+
+        Greenhouse ->
+            rules.greenhouseDrop
+
+        Windowsill ->
+            rules.windowsillDrop
 
 
 startWeek : GameState -> ( GameState, List GameEvent )
@@ -154,15 +229,13 @@ startWeek s0 =
         season =
             currentSeason s1
 
-        evaporation =
-            if season.id == "summer" then
-                s1.content.rules.summerEvaporation
-
-            else
-                0
-
         s2 =
-            { s1 | moisture = max 0 (s1.moisture - evaporation) }
+            { s1
+                | moisture =
+                    List.indexedMap
+                        (\j m -> max 0 (m - weeklyDrop s1.content.rules season (Garden.placeFromIndex j)))
+                        s1.moisture
+            }
 
         ( slots, slotEvents, deltas ) =
             s2.slots
@@ -174,7 +247,6 @@ startWeek s0 =
 
         ( s4, events ) =
             List.foldl award ( s3, WeekStarted week :: slotEvents ) deltas
-                |> (\( st, ev ) -> ( st, ev ))
 
         ended =
             week >= s4.content.rules.lastWeek
@@ -188,7 +260,7 @@ startWeek s0 =
 
 growSlot :
     GameState
-    -> Content.Season
+    -> Season
     -> ( Int, Slot )
     -> ( List Slot, List GameEvent, List Int )
     -> ( List Slot, List GameEvent, List Int )
@@ -202,7 +274,7 @@ growSlot s season ( i, slot ) ( slots, events, deltas ) =
                 Just plant ->
                     let
                         ( newSlot, evs, delta ) =
-                            growPlant s season i plant ps
+                            growPlant s season (Garden.placeOf i) i plant ps
                     in
                     ( newSlot :: slots, events ++ evs, deltas ++ delta )
 
@@ -212,18 +284,19 @@ growSlot s season ( i, slot ) ( slots, events, deltas ) =
 
 growPlant :
     GameState
-    -> Content.Season
+    -> Season
+    -> Place
     -> Int
     -> Plant
     -> PlantState
     -> ( Slot, List GameEvent, List Int )
-growPlant s season i plant ps =
+growPlant s season place i plant ps =
     let
         m =
             s.content.meter
 
         thirsty =
-            s.moisture < plant.waterNeed
+            moistureAt place s < plant.waterNeed
     in
     if thirsty then
         if ps.drooped then
@@ -238,14 +311,14 @@ growPlant s season i plant ps =
                 Plants.stage plant ps.points
 
             points =
-                min (Plants.totalPoints plant)
-                    (ps.points + Plants.weeklyGrowth s.content.rules.outOfSeasonModifier season ps)
+                min (Plants.pointCap place plant)
+                    (ps.points + Plants.weeklyGrowth s.content.rules place season ps)
 
             after =
                 Plants.stage plant points
 
             readyWeeks =
-                if before == Ready && after == Ready then
+                if before == Ready && after == Ready && not plant.neverOver then
                     ps.readyWeeks + 1
 
                 else

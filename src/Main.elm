@@ -11,8 +11,9 @@ import Html.Events
 import Json.Decode as D exposing (Decoder)
 import Ports
 import Render.Scene as Scene
+import Sim.Garden as Garden
 import Sim.Save as Save
-import Sim.State as State exposing (Action(..), GameEvent(..), GameState)
+import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Slot(..))
 import Sim.Step as Step
 import Ui.Layout as Layout
 
@@ -47,6 +48,9 @@ type alias Game =
     , speed : Int
     , dev : Bool
     , toast : Maybe Toast
+
+    -- the slot the seed picker is sowing into, when it is open
+    , picker : Maybe Int
     }
 
 
@@ -119,6 +123,7 @@ init value =
                 , speed = 1
                 , dev = f.dev
                 , toast = Nothing
+                , picker = Nothing
                 }
             , Cmd.none
             )
@@ -173,12 +178,7 @@ updateGame msg game =
                 p =
                     ( px / scale, py / scale )
             in
-            case tapAction p of
-                Just action ->
-                    runActions [ action ] game
-
-                Nothing ->
-                    ( game, Cmd.none )
+            pointer p game
 
         VisibilityChanged Events.Hidden ->
             ( { game | hidden = True, accumulator = 0 }
@@ -209,6 +209,9 @@ updateGame msg game =
                     else
                         ( game, Cmd.none )
 
+                "Escape" ->
+                    ( { game | picker = Nothing }, Cmd.none )
+
                 _ ->
                     ( game, Cmd.none )
 
@@ -226,17 +229,57 @@ nextSpeed speed =
             1
 
 
-tapAction : ( Float, Float ) -> Maybe Action
-tapAction p =
-    case List.filter (\( _, r ) -> Layout.hit r p) Layout.toolButtons of
-        ( tool, _ ) :: _ ->
-            Just (SelectTool tool)
+{-| A tap while the seed picker is open picks a crop or closes the picker.
+Otherwise it is a tool button, a garden slot, or nothing.
+-}
+pointer : ( Float, Float ) -> Game -> ( Game, Cmd Msg )
+pointer p game =
+    case game.picker of
+        Just slot ->
+            case pickedCrop p game.state of
+                Just plantId ->
+                    runActions [ Sow slot plantId ] { game | picker = Nothing }
 
-        [] ->
-            List.range 0 2
-                |> List.filter (\i -> Layout.hit (Layout.slotRect i) p)
-                |> List.head
-                |> Maybe.map TapSlot
+                Nothing ->
+                    ( { game | picker = Nothing }, Cmd.none )
+
+        Nothing ->
+            case List.filter (\( _, r ) -> Layout.hit r p) Layout.toolButtons of
+                ( tool, _ ) :: _ ->
+                    runActions [ SelectTool tool ] game
+
+                [] ->
+                    case slotAt p of
+                        Nothing ->
+                            ( game, Cmd.none )
+
+                        Just i ->
+                            if game.state.tool == State.Seeds then
+                                -- the Seeds tool opens the picker on an empty slot, and does nothing otherwise
+                                if List.drop i game.state.slots |> List.head |> (==) (Just Empty) then
+                                    ( { game | picker = Just i }, Cmd.none )
+
+                                else
+                                    ( game, Cmd.none )
+
+                            else
+                                runActions [ TapSlot i ] game
+
+
+slotAt : ( Float, Float ) -> Maybe Int
+slotAt p =
+    List.range 0 (Garden.slotCount - 1)
+        |> List.filter (\i -> Layout.hit (Layout.slotRect i) p)
+        |> List.head
+
+
+pickedCrop : ( Float, Float ) -> GameState -> Maybe String
+pickedCrop p s =
+    List.range 0 (List.length s.content.plants - 1)
+        |> List.filter (\k -> Layout.hit (Layout.pickerRow k) p)
+        |> List.head
+        |> Maybe.andThen (\k -> List.drop k s.content.plants |> List.head)
+        |> Maybe.map .id
 
 
 frame : Float -> Game -> ( Game, Cmd Msg )
@@ -506,7 +549,7 @@ viewGame game =
                     , style "font" "10px monospace"
                     , style "color" "white"
                     ]
-                    [ text ("dev x" ++ String.fromInt game.speed ++ "  week " ++ String.fromInt game.state.week ++ "  moisture " ++ String.fromInt game.state.moisture) ]
+                    [ text ("dev x" ++ String.fromInt game.speed ++ "  week " ++ String.fromInt game.state.week ++ "  moisture " ++ String.join "/" (List.map String.fromInt game.state.moisture)) ]
                 ]
 
             else
@@ -534,7 +577,7 @@ viewGame game =
                 , Html.Events.on "pointerdown"
                     (D.map2 PointerDown (D.field "offsetX" D.float) (D.field "offsetY" D.float))
                 ]
-                (Scene.view game.state)
+                (Scene.view game.picker game.state)
                 :: toast
             )
             :: devInfo

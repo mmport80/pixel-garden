@@ -1,15 +1,69 @@
 [
-  {
-    "id": "potato",
-    "name": "Potatoes",
-    "kind": "veg",
-    "tender": false,
-    "sowSeasons": ["early_spring", "main_sowing"],
-    "needsChitting": true,
-    "stageWeeks": [2, 3, 5, 5],
-    "waterPerDay": 1,
-    "risks": ["frost_seedling", "blight"],
-    "harvest": { "meter": 4, "icon": 12 },
-    "sprite": { "sheet": "plants_veg", "row": 0 }
-  }
+  { "id": "garlic", "name": "Garlic", "tender": false,
+    "sowSeasons": ["late_autumn"], "stageWeeks": [3, 6, 7, 8], "waterNeed": 1,
+    "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#E8E0C8" },
+
+  { "id": "tulip", "name": "Tulips", "tender": false,
+    "sowSeasons": ["late_autumn"], "stageWeeks": [2, 2, 3, 2.5], "waterNeed": 1,
+    "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#E05A8A" },
+
+  { "id": "potato_early", "name": "First early potatoes", "tender": false,
+    "sowSeasons": ["early_spring"], "stageWeeks": [2, 3, 5, 5], "waterNeed": 1,
+    "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#D8B060" },
+
+  { "id": "potato_maincrop", "name": "Maincrop potatoes", "tender": false,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [3, 5, 10, 10], "waterNeed": 1,
+    "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#B88A50" },
+
+  { "id": "tomato", "name": "Tomatoes", "tender": true,
+    "sowSeasons": ["winter", "early_spring", "main_sowing"], "stageWeeks": [3, 5, 9, 10], "waterNeed": 2,
+    "harvestMeter": 4, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#D84A3A" },
+
+  { "id": "chilli", "name": "Chillies", "tender": true,
+    "sowSeasons": ["winter", "early_spring"], "stageWeeks": [3, 6, 10, 10], "waterNeed": 2,
+    "harvestMeter": 5, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#C83A2A" },
+
+  { "id": "courgette", "name": "Courgettes", "tender": true,
+    "sowSeasons": ["early_spring", "main_sowing"], "stageWeeks": [2, 3, 5, 5], "waterNeed": 2,
+    "harvestMeter": 2, "regrowPicks": 99, "regrowPoints": 1, "neverOver": false, "colour": "#3F6A3A" },
+
+  { "id": "pea", "name": "Peas", "tender": false,
+    "sowSeasons": ["early_spring", "main_sowing"], "stageWeeks": [2, 3, 3, 3], "waterNeed": 1,
+    "harvestMeter": 2, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#7ACB4A" },
+
+  { "id": "carrot", "name": "Carrots", "tender": false,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [2, 3, 4, 3], "waterNeed": 1,
+    "harvestMeter": 2, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#E88A2A" },
+
+  { "id": "beetroot", "name": "Beetroot", "tender": false,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [2, 3, 3, 3], "waterNeed": 1,
+    "harvestMeter": 2, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#9A2A4A" },
+
+  { "id": "lettuce", "name": "Lettuce", "tender": false,
+    "sowSeasons": ["early_spring", "main_sowing", "summer"], "stageWeeks": [1, 2, 2, 2], "waterNeed": 2,
+    "harvestMeter": 1, "regrowPicks": 2, "regrowPoints": 2, "neverOver": false, "colour": "#8AD06A" },
+
+  { "id": "chard", "name": "Chard", "tender": false,
+    "sowSeasons": ["main_sowing", "summer"], "stageWeeks": [2, 3, 3, 3], "waterNeed": 1,
+    "harvestMeter": 1, "regrowPicks": 3, "regrowPoints": 3, "neverOver": false, "colour": "#E0507A" },
+
+  { "id": "sunflower", "name": "Sunflowers", "tender": false,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [2, 4, 7, 7], "waterNeed": 2,
+    "harvestMeter": 3, "regrowPicks": 0, "regrowPoints": 0, "neverOver": false, "colour": "#F2C230" },
+
+  { "id": "sweet_pea", "name": "Sweet peas", "tender": false,
+    "sowSeasons": ["winter", "early_spring"], "stageWeeks": [3, 4, 5, 6], "waterNeed": 2,
+    "harvestMeter": 2, "regrowPicks": 99, "regrowPoints": 2, "neverOver": true, "colour": "#B070E0" },
+
+  { "id": "marigold", "name": "Marigolds", "tender": true,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [2, 2, 4, 4], "waterNeed": 1,
+    "harvestMeter": 2, "regrowPicks": 99, "regrowPoints": 2, "neverOver": true, "colour": "#F09A20" },
+
+  { "id": "cosmos", "name": "Cosmos", "tender": false,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [2, 2, 4, 4], "waterNeed": 1,
+    "harvestMeter": 2, "regrowPicks": 99, "regrowPoints": 2, "neverOver": true, "colour": "#F08AC0" },
+
+  { "id": "nasturtium", "name": "Nasturtiums", "tender": true,
+    "sowSeasons": ["main_sowing"], "stageWeeks": [2, 2, 4, 4], "waterNeed": 1,
+    "harvestMeter": 2, "regrowPicks": 99, "regrowPoints": 2, "neverOver": true, "colour": "#F0A040" }
 ]
