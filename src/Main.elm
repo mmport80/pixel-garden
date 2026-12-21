@@ -56,7 +56,28 @@ type alias Game =
 
     -- lines waiting to be read, (speaker, line); the garden waits while any are left
     , dialogue : List ( String, String )
+
+    -- the title screen, which is also the pause menu; the garden waits while it is open
+    , menu : Maybe Menu
     }
+
+
+type Panel
+    = Home
+    | Export
+    | Import
+
+
+type alias Menu =
+    { panel : Panel
+    , importText : String
+    , note : String
+    }
+
+
+homeMenu : Menu
+homeMenu =
+    { panel = Home, importText = "", note = "" }
 
 
 type alias Toast =
@@ -132,6 +153,7 @@ init value =
                     , toast = Nothing
                     , picker = Nothing
                     , dialogue = []
+                    , menu = Just homeMenu
                     }
                 )
             , Cmd.none
@@ -151,6 +173,11 @@ type Msg
     | HintPressed
     | NewYear
     | KeepPotteringPressed
+    | OpenMenu
+    | CloseMenu
+    | ShowPanel Panel
+    | ImportTextChanged String
+    | ImportSubmitted
 
 
 msPerTick : Float
@@ -201,7 +228,10 @@ updateGame msg game =
                 p =
                     ( px / scale, py / scale )
             in
-            if not (List.isEmpty game.dialogue) then
+            if game.menu /= Nothing then
+                ( game, Cmd.none )
+
+            else if not (List.isEmpty game.dialogue) then
                 -- a tap moves the conversation on; it never plants or waters
                 ( { game | dialogue = List.drop 1 game.dialogue }, Cmd.none )
 
@@ -216,6 +246,37 @@ updateGame msg game =
 
         KeepPotteringPressed ->
             runActions [ KeepPottering ] game
+
+        OpenMenu ->
+            ( { game | menu = Just homeMenu, picker = Nothing }, Cmd.none )
+
+        CloseMenu ->
+            ( { game | menu = Nothing }, Cmd.none )
+
+        ShowPanel panel ->
+            ( { game | menu = Maybe.map (\m -> { m | panel = panel, note = "" }) game.menu }, Cmd.none )
+
+        ImportTextChanged text ->
+            ( { game | menu = Maybe.map (\m -> { m | importText = text }) game.menu }, Cmd.none )
+
+        ImportSubmitted ->
+            let
+                text =
+                    game.menu |> Maybe.map .importText |> Maybe.withDefault "" |> String.trim
+            in
+            case Save.decode game.state.content text of
+                Ok state ->
+                    ( begin state { game | menu = Nothing, dialogue = [], picker = Nothing, toast = Nothing }
+                    , Ports.saveGame (Save.encode state)
+                    )
+
+                Err _ ->
+                    ( { game
+                        | menu =
+                            Maybe.map (\m -> { m | note = "That code didn't work. Check it was copied whole." }) game.menu
+                      }
+                    , Cmd.none
+                    )
 
         NewYear ->
             let
@@ -259,7 +320,7 @@ updateGame msg game =
                         ( game, Cmd.none )
 
                 "Escape" ->
-                    ( { game | picker = Nothing }, Cmd.none )
+                    ( { game | picker = Nothing, menu = Nothing }, Cmd.none )
 
                 _ ->
                     ( game, Cmd.none )
@@ -349,7 +410,7 @@ frame dt game =
         base =
             { game | toast = toast }
     in
-    if game.paused || game.hidden || not (List.isEmpty game.dialogue) || game.state.finished then
+    if game.paused || game.hidden || game.menu /= Nothing || not (List.isEmpty game.dialogue) || game.state.finished then
         ( base, Cmd.none )
 
     else
@@ -711,7 +772,9 @@ viewGame game =
                 :: toast
                 ++ dialogueBox scale game
                 ++ hintButton scale game
+                ++ menuButton scale game
                 ++ endingCard scale game
+                ++ menuScreen scale game
             )
             :: devInfo
         )
@@ -766,7 +829,7 @@ dialogueBox scale game =
 -}
 hintButton : Float -> Game -> List (Html Msg)
 hintButton scale game =
-    if game.state.finished || not (List.isEmpty game.dialogue) then
+    if game.state.finished || game.menu /= Nothing || not (List.isEmpty game.dialogue) then
         []
 
     else
@@ -845,3 +908,115 @@ endingCard scale game =
                 [ text "Start a new year" ]
             ]
         ]
+
+
+{-| The button that opens the menu, on the left of the patio.
+-}
+menuButton : Float -> Game -> List (Html Msg)
+menuButton scale game =
+    if game.state.finished || game.menu /= Nothing || not (List.isEmpty game.dialogue) then
+        []
+
+    else
+        [ Html.button
+            [ style "position" "absolute"
+            , style "left" (String.fromFloat (6 * scale) ++ "px")
+            , style "top" (String.fromFloat (toFloat (Layout.patio.y + 8) * scale) ++ "px")
+            , style "font" (String.fromFloat (6 * scale) ++ "px monospace")
+            , style "padding" (String.fromFloat (2 * scale) ++ "px " ++ String.fromFloat (4 * scale) ++ "px")
+            , style "background" "#f4f0d8"
+            , style "border" "none"
+            , Html.Events.onClick OpenMenu
+            ]
+            [ text "Menu" ]
+        ]
+
+
+{-| The title screen and pause menu: carry on, or move the garden to another
+phone as a text code (no accounts, no network).
+-}
+menuScreen : Float -> Game -> List (Html Msg)
+menuScreen scale game =
+    let
+        size n =
+            String.fromFloat (n * scale) ++ "px"
+
+        button msg label =
+            Html.button
+                [ style "display" "block"
+                , style "margin" (size 6 ++ " auto 0")
+                , style "width" (size 120)
+                , style "font" ("bold " ++ size 7 ++ " monospace")
+                , style "padding" (size 4)
+                , Html.Events.onClick msg
+                ]
+                [ text label ]
+
+        small t =
+            div [ style "font" ("normal " ++ size 6 ++ " monospace"), style "margin-top" (size 6) ] [ text t ]
+
+        codeBox attrs =
+            Html.textarea
+                ([ style "display" "block"
+                 , style "width" "100%"
+                 , style "box-sizing" "border-box"
+                 , style "height" (size 90)
+                 , style "margin-top" (size 6)
+                 , style "font" (size 4 ++ " monospace")
+                 ]
+                    ++ attrs
+                )
+                []
+
+        -- nothing planted and no time passed: a garden that hasn't started yet
+        isNew =
+            game.state.tick == 0 && List.all ((==) Empty) game.state.slots
+    in
+    case game.menu of
+        Nothing ->
+            []
+
+        Just m ->
+            [ div
+                [ style "position" "absolute"
+                , style "inset" "0"
+                , style "background" "rgba(20, 30, 22, 0.96)"
+                , style "color" "white"
+                , style "font" ("bold " ++ size 9 ++ " monospace")
+                , style "padding" (size 10)
+                , style "overflow" "auto"
+                , style "text-align" "center"
+                ]
+                (case m.panel of
+                    Home ->
+                        [ div [ style "margin-top" (size 40), style "font-size" (size 14) ] [ text "Pixel Garden" ]
+                        , div [ style "font" ("normal " ++ size 7 ++ " monospace") ] [ text "Irish Edition" ]
+                        , div [ style "height" (size 30) ] []
+                        , button CloseMenu
+                            (if isNew then
+                                "Begin the year"
+
+                             else
+                                "Carry on"
+                            )
+                        , button (ShowPanel Export) "Move to another phone"
+                        , button (ShowPanel Import) "Bring a garden here"
+                        ]
+
+                    Export ->
+                        [ div [] [ text "Move to another phone" ]
+                        , small "Copy all of this text and paste it on the other phone, under \"Bring a garden here\"."
+                        , codeBox [ Html.Attributes.readonly True, Html.Attributes.value (Save.encode game.state) ]
+                        , button (ShowPanel Home) "Back"
+                        ]
+
+                    Import ->
+                        [ div [] [ text "Bring a garden here" ]
+                        , small "Paste the text from the other phone. This replaces the garden on this phone."
+                        , codeBox [ Html.Attributes.value m.importText, Html.Events.onInput ImportTextChanged ]
+                        , small m.note
+                        , button ImportSubmitted "Load this garden"
+                        , button (ShowPanel Home) "Back"
+                        ]
+                )
+            ]

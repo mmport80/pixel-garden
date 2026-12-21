@@ -9,6 +9,7 @@ export default defineConfig({
     elm(),
     VitePWA({
       registerType: 'autoUpdate',
+      includeAssets: ['icons/apple-touch-icon.png'],
       workbox: { globPatterns: ['**/*.{js,css,html,png,json,m4a}'] },
       manifest: {
         name: 'Pixel Garden: Irish Edition',
@@ -17,7 +18,11 @@ export default defineConfig({
         orientation: 'portrait',
         background_color: '#1c2418',
         theme_color: '#2f3b2a',
-        icons: [],
+        icons: [
+          { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
       },
     }),
   ],
