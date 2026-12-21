@@ -258,6 +258,10 @@ nextJob s i =
 
                         mightRot =
                             not plant.rotProof && seedling
+
+                        -- a gale flattens tall plants that are grown and not tied in
+                        mightBlow =
+                            s.forecast == Gale && plant.tall && (stage == Mature || stage == Ready) && not (Jobs.tiedIn ps plant)
                     in
                     if ps.blighted || stage == Ready then
                         Just HarvestJob
@@ -271,10 +275,10 @@ nextJob s i =
                     else if Jobs.available s ps then
                         plant.job |> Maybe.map TendJob
 
-                    else if bed && not p.covered && ((frostComing && exposed) || (rotComing && mightRot)) then
+                    else if bed && not p.covered && ((frostComing && exposed) || (rotComing && mightRot) || mightBlow) then
                         Just CoverJob
 
-                    else if bed && p.covered && not frostComing && not rotComing then
+                    else if bed && p.covered && not frostComing && not rotComing && s.forecast /= Gale then
                         Just UncoverJob
 
                     else if p.moisture <= plant.waterNeed && p.moisture < cap then
