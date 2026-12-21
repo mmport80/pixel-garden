@@ -1,0 +1,50 @@
+{
+  "showWeek": 43,
+  "defaultBonus": 3,
+  "bonuses": {
+    "chilli": 8,
+    "tomato": 6,
+    "sunflower": 6,
+    "sweet_pea": 5
+  },
+  "rosettes": [
+    {
+      "name": "First prize",
+      "colour": "red",
+      "min": 90,
+      "line": "Best in show, no question."
+    },
+    {
+      "name": "Second prize",
+      "colour": "blue",
+      "min": 75,
+      "line": "Lovely work. Very close."
+    },
+    {
+      "name": "Third prize",
+      "colour": "yellow",
+      "min": 60,
+      "line": "A fine garden."
+    },
+    {
+      "name": "Highly commended",
+      "colour": "green",
+      "min": 0,
+      "line": "Plenty to be proud of."
+    }
+  ],
+  "presents": [
+    {
+      "id": "pots",
+      "meter": 70,
+      "text": "Pots of flowers on the patio."
+    },
+    {
+      "id": "gnome",
+      "meter": 85,
+      "text": "A gnome by the shed."
+    }
+  ],
+  "cameosPerWeek": 2,
+  "closing": "[Closing message from her brother: to come]"
+}

@@ -19,7 +19,7 @@ import Sim.Weather as Weather exposing (Weather(..))
 
 version : Int
 version =
-    3
+    4
 
 
 encode : GameState -> String
@@ -42,6 +42,12 @@ encode s =
             , ( "past", E.list (weatherToString >> E.string) s.past )
             , ( "rainWeeks", E.int s.rainWeeks )
             , ( "mist", E.bool s.mist )
+            , ( "beatsDone", E.list E.int s.beatsDone )
+            , ( "presents", E.list E.string s.presents )
+            , ( "rosette", maybeValue E.string s.rosette )
+            , ( "bestHarvest", maybeValue (\( id, v ) -> E.list identity [ E.string id, E.int v ]) s.bestHarvest )
+            , ( "lastCameo", E.list E.string s.lastCameo )
+            , ( "hintsSeen", E.list E.string s.hintsSeen )
             ]
         )
 
@@ -55,25 +61,28 @@ migrate : Content -> Int -> Decoder GameState
 migrate content v =
     case v of
         1 ->
-            D.map (withWeather content) (decoderV1 content)
+            D.map (withPastBeats content << withWeather content) (decoderV1 content)
 
         2 ->
-            D.map (withWeather content) (decoderV2 content)
+            D.map (withPastBeats content << withWeather content) (decoderV2 content)
 
         3 ->
-            decoderV3 content
+            D.map (withPastBeats content) (decoderV4 content)
+
+        4 ->
+            decoderV4 content
 
         _ ->
             D.fail ("unknown save version " ++ String.fromInt v)
 
 
 
--- VERSION 3
+-- VERSION 4 (and 3, which only lacks the story and Show fields)
 
 
-decoderV3 : Content -> Decoder GameState
-decoderV3 content =
-    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist ->
+decoderV4 : Content -> Decoder GameState
+decoderV4 content =
+    D.succeed (\week tick rng meter meterDrop places slots tool harvests finished weather forecast past rainWeeks mist beatsDone presents rosette bestHarvest lastCameo hintsSeen ->
         { content = content
         , week = week
         , tick = tick
@@ -90,6 +99,12 @@ decoderV3 content =
         , past = past
         , rainWeeks = rainWeeks
         , mist = mist
+        , beatsDone = beatsDone
+        , presents = presents
+        , rosette = rosette
+        , bestHarvest = bestHarvest
+        , lastCameo = lastCameo
+        , hintsSeen = hintsSeen
         }
     )
         |> andMap (D.field "week" D.int)
@@ -107,6 +122,31 @@ decoderV3 content =
         |> andMap (D.field "past" (D.list (D.string |> D.andThen weatherDecoder)))
         |> andMap (D.field "rainWeeks" D.int)
         |> andMap (D.field "mist" D.bool)
+        |> andMap (optionalField "beatsDone" (D.list D.int) [])
+        |> andMap (optionalField "presents" (D.list D.string) [])
+        |> andMap (optionalField "rosette" (D.nullable D.string) Nothing)
+        |> andMap (optionalField "bestHarvest" (D.nullable (D.map2 Tuple.pair (D.index 0 D.string) (D.index 1 D.int))) Nothing)
+        |> andMap (optionalField "lastCameo" (D.list D.string) [])
+        |> andMap (optionalField "hintsSeen" (D.list D.string) [])
+
+
+{-| A field that older saves do not have.
+-}
+optionalField : String -> Decoder a -> a -> Decoder a
+optionalField name decoder default =
+    D.oneOf [ D.field name decoder, D.succeed default ]
+
+
+maybeValue : (a -> E.Value) -> Maybe a -> E.Value
+maybeValue encodeOne =
+    Maybe.map encodeOne >> Maybe.withDefault E.null
+
+
+{-| A save from before the story existed: the beats already past count as played.
+-}
+withPastBeats : Content -> GameState -> GameState
+withPastBeats content s =
+    { s | beatsDone = List.filter (\w -> w <= s.week) (List.map .week content.story) }
 
 
 
@@ -146,6 +186,12 @@ fromParts content week tick rng meter meterDrop places slots tool harvests finis
     , past = []
     , rainWeeks = 0
     , mist = False
+    , beatsDone = []
+    , presents = []
+    , rosette = Nothing
+    , bestHarvest = Nothing
+    , lastCameo = []
+    , hintsSeen = []
     }
 
 

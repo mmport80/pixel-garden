@@ -6,6 +6,10 @@ import meter from '../content/meter.json'
 import rules from '../content/rules.json'
 import palettes from '../content/palettes.json'
 import weather from '../content/weather.json'
+import story from '../content/story.json'
+import cameos from '../content/cameos.json'
+import hints from '../content/hints.json'
+import show from '../content/show.json'
 import { load, save, requestPersistence } from './save.js'
 
 // The spec wants a true 180 x 320 backing canvas that CSS scales by a whole
@@ -22,7 +26,7 @@ async function boot() {
   const app = Elm.Main.init({
     node: document.getElementById('app'),
     flags: {
-      plants, seasons, meter, rules, palettes, weather,
+      plants, seasons, meter, rules, palettes, weather, story, cameos, hints, show,
       saves,
       seed: (Math.random() * 0x7fffffff) | 0,
       startWeek: dev && params.has('week') ? Number(params.get('week')) : 1,

@@ -6,6 +6,12 @@ module Content exposing
     , Rules
     , Season
     , Weights
+    , Beat
+    , Cameo
+    , Hint
+    , Present
+    , Rosette
+    , ShowRules
     , decoder
     , defaultPalette
     , paletteFor
@@ -120,6 +126,64 @@ type alias Rules =
     }
 
 
+{-| One dated story beat: a short scene, a meter reward and a scrapbook caption.
+-}
+type alias Beat =
+    { week : Int
+    , caption : String
+    , meter : Int
+    , lines : List ( String, String )
+    }
+
+
+{-| A family member or neighbour who drops in with a line.
+-}
+type alias Cameo =
+    { id : String
+    , name : String
+    , chance : Int
+    , meter : Int
+    , lines : List String
+    }
+
+
+{-| A gardener's tip. Urgent and high hints are picked in that order.
+-}
+type alias Hint =
+    { id : String
+    , priority : String
+    , text : String
+    }
+
+
+type alias Rosette =
+    { name : String
+    , colour : String
+    , min : Int
+    , line : String
+    }
+
+
+type alias Present =
+    { id : String
+    , meter : Int
+    , text : String
+    }
+
+
+{-| The Garden Show and the presents that depend on the meter.
+-}
+type alias ShowRules =
+    { showWeek : Int
+    , defaultBonus : Int
+    , bonuses : Dict String Int
+    , rosettes : List Rosette
+    , presents : List Present
+    , cameosPerWeek : Int
+    , closing : String
+    }
+
+
 type alias Content =
     { plants : List Plant
     , seasons : List Season
@@ -127,6 +191,10 @@ type alias Content =
     , rules : Rules
     , palettes : Dict String Palette
     , weather : Dict String Weights
+    , story : List Beat
+    , cameos : List Cameo
+    , hints : List Hint
+    , show : ShowRules
     }
 
 
@@ -169,6 +237,66 @@ decoder =
         |> andMap (D.field "rules" rulesDecoder)
         |> andMap (D.field "palettes" (D.dict paletteDecoder))
         |> andMap (D.field "weather" (D.dict weightsDecoder))
+        |> andMap (D.field "story" (D.list beatDecoder))
+        |> andMap (D.field "cameos" (D.list cameoDecoder))
+        |> andMap (D.field "hints" (D.list hintDecoder))
+        |> andMap (D.field "show" showDecoder)
+
+
+beatDecoder : Decoder Beat
+beatDecoder =
+    D.succeed Beat
+        |> andMap (D.field "week" D.int)
+        |> andMap (D.field "caption" D.string)
+        |> andMap (D.field "meter" D.int)
+        |> andMap (D.field "lines" (D.list (D.map2 Tuple.pair (D.index 0 D.string) (D.index 1 D.string))))
+
+
+cameoDecoder : Decoder Cameo
+cameoDecoder =
+    D.succeed Cameo
+        |> andMap (D.field "id" D.string)
+        |> andMap (D.field "name" D.string)
+        |> andMap (D.field "chance" D.int)
+        |> andMap (D.field "meter" D.int)
+        |> andMap (D.field "lines" (D.list D.string))
+
+
+hintDecoder : Decoder Hint
+hintDecoder =
+    D.map3 Hint
+        (D.field "id" D.string)
+        (D.field "priority" D.string)
+        (D.field "text" D.string)
+
+
+showDecoder : Decoder ShowRules
+showDecoder =
+    D.succeed ShowRules
+        |> andMap (D.field "showWeek" D.int)
+        |> andMap (D.field "defaultBonus" D.int)
+        |> andMap (D.field "bonuses" (D.dict D.int))
+        |> andMap (D.field "rosettes" (D.list rosetteDecoder))
+        |> andMap (D.field "presents" (D.list presentDecoder))
+        |> andMap (D.field "cameosPerWeek" D.int)
+        |> andMap (D.field "closing" D.string)
+
+
+rosetteDecoder : Decoder Rosette
+rosetteDecoder =
+    D.map4 Rosette
+        (D.field "name" D.string)
+        (D.field "colour" D.string)
+        (D.field "min" D.int)
+        (D.field "line" D.string)
+
+
+presentDecoder : Decoder Present
+presentDecoder =
+    D.map3 Present
+        (D.field "id" D.string)
+        (D.field "meter" D.int)
+        (D.field "text" D.string)
 
 
 andMap : Decoder a -> Decoder (a -> b) -> Decoder b

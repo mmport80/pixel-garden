@@ -84,6 +84,15 @@ type alias GameState =
     -- rain weeks in a row, and whether blight mist is showing this week
     , rainWeeks : Int
     , mist : Bool
+
+    -- story and Show: beats played (by week), presents given, the Show's rosette,
+    -- the best harvest of the year (plant id, value), last week's visitors, hints given
+    , beatsDone : List Int
+    , presents : List String
+    , rosette : Maybe String
+    , bestHarvest : Maybe ( String, Int )
+    , lastCameo : List String
+    , hintsSeen : List String
     }
 
 
@@ -115,6 +124,11 @@ type GameEvent
     | BedWatered
     | BedCovered Int Bool
     | MeterChanged Int
+    | BeatPlayed Int
+    | CameoVisited String String
+    | HintGiven String
+    | PresentGiven String
+    | ShowJudged String String
     | YearEnded
 
 
@@ -146,6 +160,12 @@ new content seed startWeek =
     , past = []
     , rainWeeks = 0
     , mist = False
+    , beatsDone = []
+    , presents = []
+    , rosette = Nothing
+    , bestHarvest = Nothing
+    , lastCameo = []
+    , hintsSeen = []
     }
 
 

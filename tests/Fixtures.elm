@@ -54,6 +54,35 @@ json =
     "late_autumn": { "sunny": 100, "drizzle": 0, "heavy": 0, "frost": 0, "gale": 0, "snow": 0 },
     "main_sowing": { "sunny": 100, "drizzle": 0, "heavy": 0, "frost": 0, "gale": 0, "snow": 0 },
     "summer": { "sunny": 100, "drizzle": 0, "heavy": 0, "frost": 0, "gale": 0, "snow": 0 }
+  },
+  "story": [
+    { "week": 2, "caption": "Test beat", "meter": 0, "lines": [["You", "Hello."]] },
+    { "week": 5, "caption": "Second beat", "meter": 0, "lines": [["You", "Again."]] }
+  ],
+  "cameos": [
+    { "id": "son", "name": "Son", "chance": 100, "meter": 0, "lines": ["Look!"] },
+    { "id": "cat", "name": "Cat", "chance": 0, "meter": 0, "lines": ["Meow."] }
+  ],
+  "hints": [
+    { "id": "frost", "priority": "urgent", "text": "Frost tonight!" },
+    { "id": "parched", "priority": "high", "text": "Parched." }
+  ],
+  "show": {
+    "showWeek": 43,
+    "defaultBonus": 3,
+    "bonuses": { "chilli": 8, "tomato": 6, "sunflower": 6, "sweet_pea": 5 },
+    "rosettes": [
+      { "name": "First prize", "colour": "red", "min": 90, "line": "Best." },
+      { "name": "Second prize", "colour": "blue", "min": 75, "line": "Close." },
+      { "name": "Third prize", "colour": "yellow", "min": 60, "line": "Fine." },
+      { "name": "Highly commended", "colour": "green", "min": 0, "line": "Proud." }
+    ],
+    "presents": [
+      { "id": "pots", "meter": 70, "text": "Pots." },
+      { "id": "gnome", "meter": 85, "text": "Gnome." }
+    ],
+    "cameosPerWeek": 2,
+    "closing": "Closing."
   }
 }
 """

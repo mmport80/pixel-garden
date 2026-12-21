@@ -12,6 +12,7 @@ import Content exposing (Plant, Rules, Season)
 import Dict
 import Sim.Calendar as Calendar
 import Sim.Garden as Garden exposing (Place(..))
+import Sim.Life as Life
 import Sim.Meter as Meter
 import Sim.Plants as Plants
 import Sim.Rng as Rng
@@ -217,6 +218,7 @@ harvest i ps s =
                     picked =
                         { s
                             | harvests = Dict.update plant.id (Maybe.withDefault 0 >> (+) 1 >> Just) s.harvests
+                            , bestHarvest = bestOf ( plant.id, value ) s.bestHarvest
                         }
 
                     after =
@@ -445,14 +447,34 @@ startWeek s0 =
         ( s6, events ) =
             List.foldl award ( s5, WeekStarted week :: (mistEvents ++ slotEvents) ) deltas
 
+        -- story beats, presents, cameos, the hint and the Show
+        ( s7, lifeEvents ) =
+            Life.afterWeek s6
+
         ended =
-            week >= s6.content.rules.lastWeek
+            week >= s7.content.rules.lastWeek
     in
     if ended then
-        ( { s6 | finished = True }, events ++ [ YearEnded ] )
+        ( { s7 | finished = True }, events ++ lifeEvents ++ [ YearEnded ] )
 
     else
-        ( s6, events )
+        ( s7, events ++ lifeEvents )
+
+
+{-| The better of two harvests, by value.
+-}
+bestOf : ( String, Int ) -> Maybe ( String, Int ) -> Maybe ( String, Int )
+bestOf new best =
+    case best of
+        Just ( _, v ) ->
+            if v >= Tuple.second new then
+                best
+
+            else
+                Just new
+
+        Nothing ->
+            Just new
 
 
 {-| Draw `n` numbers in [0, 1), returning the new random state.

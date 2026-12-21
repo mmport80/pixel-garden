@@ -12,6 +12,7 @@ import Json.Decode as D exposing (Decoder)
 import Ports
 import Render.Scene as Scene
 import Sim.Garden as Garden
+import Sim.Life as Life
 import Sim.Save as Save
 import Sim.State as State exposing (Action(..), GameEvent(..), GameState, Slot(..))
 import Sim.Step as Step
@@ -52,6 +53,9 @@ type alias Game =
 
     -- the slot the seed picker is sowing into, when it is open
     , picker : Maybe Int
+
+    -- lines waiting to be read, (speaker, line); the garden waits while any are left
+    , dialogue : List ( String, String )
     }
 
 
@@ -112,20 +116,24 @@ init value =
 
         Ok f ->
             ( Running
-                { state =
-                    firstGoodSave f.content f.saves
+                (begin
+                    (firstGoodSave f.content f.saves
                         |> Maybe.withDefault (State.new f.content f.seed f.startWeek)
-                , accumulator = 0
-                , width = f.width
-                , height = f.height
-                , dpr = f.dpr
-                , hidden = False
-                , paused = False
-                , speed = 1
-                , dev = f.dev
-                , toast = Nothing
-                , picker = Nothing
-                }
+                    )
+                    { state = State.new f.content f.seed f.startWeek
+                    , accumulator = 0
+                    , width = f.width
+                    , height = f.height
+                    , dpr = f.dpr
+                    , hidden = False
+                    , paused = False
+                    , speed = 1
+                    , dev = f.dev
+                    , toast = Nothing
+                    , picker = Nothing
+                    , dialogue = []
+                    }
+                )
             , Cmd.none
             )
 
@@ -140,6 +148,8 @@ type Msg
     | PointerDown Float Float
     | VisibilityChanged Events.Visibility
     | KeyDown String
+    | HintPressed
+    | NewYear
 
 
 msPerTick : Float
@@ -162,6 +172,17 @@ update msg model =
             updateGame msg game |> Tuple.mapFirst Running
 
 
+{-| A game in progress: its first story beats are queued for the week it starts in.
+-}
+begin : GameState -> Game -> Game
+begin state game =
+    let
+        ( started, evs ) =
+            Life.beats state
+    in
+    { game | state = started, dialogue = List.concatMap (eventDialogue started) evs }
+
+
 updateGame : Msg -> Game -> ( Game, Cmd Msg )
 updateGame msg game =
     case msg of
@@ -179,7 +200,27 @@ updateGame msg game =
                 p =
                     ( px / scale, py / scale )
             in
-            pointer p game
+            if not (List.isEmpty game.dialogue) then
+                -- a tap moves the conversation on; it never plants or waters
+                ( { game | dialogue = List.drop 1 game.dialogue }, Cmd.none )
+
+            else if game.state.finished then
+                ( game, Cmd.none )
+
+            else
+                pointer p game
+
+        HintPressed ->
+            hintPressed game
+
+        NewYear ->
+            let
+                state =
+                    State.new game.state.content game.state.rng 1
+            in
+            ( begin state { game | picker = Nothing, toast = Nothing, dialogue = [] }
+            , Ports.saveGame (Save.encode state)
+            )
 
         VisibilityChanged Events.Hidden ->
             ( { game | hidden = True, accumulator = 0 }
@@ -304,7 +345,7 @@ frame dt game =
         base =
             { game | toast = toast }
     in
-    if game.paused || game.hidden then
+    if game.paused || game.hidden || not (List.isEmpty game.dialogue) || game.state.finished then
         ( base, Cmd.none )
 
     else
@@ -364,6 +405,9 @@ afterEvents events game =
         cmds =
             List.filterMap (eventCmd game) events
 
+        dialogue =
+            game.dialogue ++ List.concatMap (eventDialogue game.state) events
+
         net =
             List.foldl
                 (\e n ->
@@ -404,7 +448,49 @@ afterEvents events game =
             else
                 []
     in
-    ( { game | toast = toast }, Cmd.batch (save ++ cmds) )
+    ( { game | toast = toast, dialogue = dialogue }, Cmd.batch (save ++ cmds) )
+
+
+{-| Lines a game event puts in the conversation box.
+-}
+eventDialogue : GameState -> GameEvent -> List ( String, String )
+eventDialogue s e =
+    case e of
+        BeatPlayed week ->
+            s.content.story
+                |> List.filter (\b -> b.week == week)
+                |> List.concatMap .lines
+
+        ShowJudged name line ->
+            [ ( "Judge", name ++ ". " ++ line ) ]
+
+        _ ->
+            []
+
+
+{-| The hint button: the most useful thing to do now, said by the old neighbour
+in a toast, so the clock keeps running.
+-}
+hintPressed : Game -> ( Game, Cmd Msg )
+hintPressed game =
+    let
+        s =
+            game.state
+    in
+    case Life.topHint s of
+        -- a hint is a toast, not a conversation: the garden keeps going
+        Just h ->
+            ( { game
+                | state = { s | hintsSeen = h.id :: s.hintsSeen }
+                , toast = Just { text = "Old neighbour: " ++ h.text, msLeft = 5000 }
+              }
+            , Cmd.none
+            )
+
+        Nothing ->
+            ( { game | toast = Just { text = "Old neighbour: Nothing needs doing just now.", msLeft = 3000 } }
+            , Cmd.none
+            )
 
 
 shouldSave : GameEvent -> Bool
@@ -491,6 +577,15 @@ eventText s e =
 
         CropHarvested _ id _ ->
             Just (plantName s id ++ "!")
+
+        CameoVisited name line ->
+            Just (name ++ ": " ++ line)
+
+        HintGiven text ->
+            Just ("Old neighbour: " ++ text)
+
+        PresentGiven text ->
+            Just text
 
         YearEnded ->
             Just "Happy birthday!"
@@ -604,6 +699,9 @@ viewGame game =
                 ]
                 (Scene.view game.picker game.state)
                 :: toast
+                ++ dialogueBox scale game
+                ++ hintButton scale game
+                ++ endingCard scale game
             )
             :: devInfo
         )
@@ -619,3 +717,114 @@ colourCss c =
             String.fromInt (round (v * 255))
     in
     "rgb(" ++ ch red ++ "," ++ ch green ++ "," ++ ch blue ++ ")"
+
+
+{-| The conversation box, at the top of the garden. A tap moves it on.
+-}
+dialogueBox : Float -> Game -> List (Html Msg)
+dialogueBox scale game =
+    case List.head game.dialogue of
+        Just ( speaker, line ) ->
+            [ div
+                [ style "position" "absolute"
+                , style "left" (String.fromFloat (6 * scale) ++ "px")
+                , style "right" (String.fromFloat (6 * scale) ++ "px")
+                , style "top" (String.fromFloat (40 * scale) ++ "px")
+                , style "padding" (String.fromFloat (5 * scale) ++ "px")
+                , style "background" "rgba(20, 24, 32, 0.92)"
+                , style "border" (String.fromFloat (scale) ++ "px solid white")
+                , style "color" "white"
+                , style "font" (String.fromFloat (7 * scale) ++ "px monospace")
+                , style "pointer-events" "none"
+                ]
+                [ div [ style "font-weight" "bold" ] [ text speaker ]
+                , div [ style "margin-top" (String.fromFloat (2 * scale) ++ "px") ] [ text line ]
+                , div
+                    [ style "text-align" "right"
+                    , style "font-size" (String.fromFloat (5 * scale) ++ "px")
+                    , style "margin-top" (String.fromFloat (3 * scale) ++ "px")
+                    ]
+                    [ text "tap to go on" ]
+                ]
+            ]
+
+        Nothing ->
+            []
+
+
+{-| A small button for the hint, at the top right of the garden.
+-}
+hintButton : Float -> Game -> List (Html Msg)
+hintButton scale game =
+    if game.state.finished || not (List.isEmpty game.dialogue) then
+        []
+
+    else
+        [ Html.button
+            [ style "position" "absolute"
+            , style "right" (String.fromFloat (4 * scale) ++ "px")
+            , style "top" (String.fromFloat (4 * scale) ++ "px")
+            , style "font" (String.fromFloat (6 * scale) ++ "px monospace")
+            , style "padding" (String.fromFloat (2 * scale) ++ "px " ++ String.fromFloat (4 * scale) ++ "px")
+            , style "background" "#f4f0d8"
+            , style "border" "none"
+            , Html.Events.onClick HintPressed
+            ]
+            [ text "Hint" ]
+        ]
+
+
+{-| The year's end: the scrapbook captions, the Show, and the closing card.
+-}
+endingCard : Float -> Game -> List (Html Msg)
+endingCard scale game =
+    let
+        s =
+            game.state
+
+        captions =
+            s.content.story
+                |> List.filter (\b -> List.member b.week s.beatsDone && b.caption /= "")
+                |> List.map .caption
+
+        showLine =
+            case s.rosette of
+                Just name ->
+                    "Garden Show: " ++ name
+
+                Nothing ->
+                    ""
+
+        size n =
+            String.fromFloat (n * scale) ++ "px"
+    in
+    if not s.finished then
+        []
+
+    else
+        [ div
+            [ style "position" "absolute"
+            , style "inset" "0"
+            , style "background" "rgba(10, 16, 24, 0.94)"
+            , style "color" "white"
+            , style "font" ("bold " ++ size 9 ++ " monospace")
+            , style "padding" (size 10)
+            , style "overflow" "auto"
+            , style "text-align" "center"
+            ]
+            [ div [] [ text "17 October" ]
+            , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 8) ]
+                [ text (String.join "  ·  " captions) ]
+            , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 8) ]
+                [ text showLine ]
+            , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 10) ]
+                [ text s.content.show.closing ]
+            , Html.button
+                [ style "font" ("bold " ++ size 7 ++ " monospace")
+                , style "margin-top" (size 14)
+                , style "padding" (size 4)
+                , Html.Events.onClick NewYear
+                ]
+                [ text "Start a new year" ]
+            ]
+        ]

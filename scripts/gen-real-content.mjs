@@ -2,7 +2,7 @@
 // real numbers. Run `npm run gen:content` after changing any file in content/.
 import { readFileSync, writeFileSync } from 'node:fs'
 
-const files = ['plants', 'seasons', 'meter', 'rules', 'palettes', 'weather']
+const files = ['plants', 'seasons', 'meter', 'rules', 'palettes', 'weather', 'story', 'cameos', 'hints', 'show']
 const obj = {}
 for (const f of files) {
   obj[f] = JSON.parse(readFileSync(`content/${f}.json`, 'utf8'))

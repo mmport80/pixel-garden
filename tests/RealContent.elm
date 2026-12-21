@@ -611,5 +611,354 @@ json =
       "gale": 15,
       "snow": 0
     }
+  },
+  "story": [
+    {
+      "week": 1,
+      "caption": "Putting the garden to bed",
+      "meter": 2,
+      "lines": [
+        [
+          "Son",
+          "Mum, the pumpkin's gone soft on the step."
+        ],
+        [
+          "You",
+          "Right. Garlic first, then the tulips along the wall."
+        ]
+      ]
+    },
+    {
+      "week": 2,
+      "caption": "Compost",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Compost on the empty beds. Mind the robin, he's right behind the spade."
+        ]
+      ]
+    },
+    {
+      "week": 3,
+      "caption": "Leaves",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Leaves into the leaf-mould bag. Fleece over the kale, the forecast is turning."
+        ]
+      ]
+    },
+    {
+      "week": 7,
+      "caption": "Seed catalogues",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Circling next year's seeds by the window. The sweet peas are coming back."
+        ]
+      ]
+    },
+    {
+      "week": 8,
+      "caption": "Christmas",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Holly wreath on the back door. The robin has taken the spade handle."
+        ]
+      ]
+    },
+    {
+      "week": 9,
+      "caption": "The son turns six",
+      "meter": 2,
+      "lines": [
+        [
+          "Son",
+          "I'm six! Can I sow the cress? Can I give it a face?"
+        ],
+        [
+          "You",
+          "Eggshell on the windowsill, and the kale is for the birthday dinner."
+        ]
+      ]
+    },
+    {
+      "week": 10,
+      "caption": "Cress hair",
+      "meter": 2,
+      "lines": [
+        [
+          "Son",
+          "It's got hair! It's called Gerald."
+        ]
+      ]
+    },
+    {
+      "week": 12,
+      "caption": "Husband's birthday",
+      "meter": 2,
+      "lines": [
+        [
+          "Husband",
+          "Cake and coffee on the bench, and a bird feeder. Blue tits!"
+        ]
+      ]
+    },
+    {
+      "week": 15,
+      "caption": "Chitting",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Seed potatoes in egg boxes. Tomatoes and chillies into the greenhouse."
+        ]
+      ]
+    },
+    {
+      "week": 17,
+      "caption": "First bee",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "The crocuses are open, and a bumblebee has found them."
+        ]
+      ]
+    },
+    {
+      "week": 20,
+      "caption": "St Patrick's Day",
+      "meter": 2,
+      "lines": [
+        [
+          "Neighbour",
+          "Paddy's Day, spuds in."
+        ]
+      ]
+    },
+    {
+      "week": 21,
+      "caption": "Daffodils",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "The daffodils along the wall are out."
+        ]
+      ]
+    },
+    {
+      "week": 24,
+      "caption": "Her tulips",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "The tulips I planted in November are in flower."
+        ]
+      ]
+    },
+    {
+      "week": 27,
+      "caption": "Hardening off",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Seedlings out by day and back in at night, for a week."
+        ]
+      ]
+    },
+    {
+      "week": 30,
+      "caption": "Last frost",
+      "meter": 2,
+      "lines": [
+        [
+          "Neighbour",
+          "That's the last of the frost."
+        ],
+        [
+          "You",
+          "Tomatoes and courgettes out, and earth up the potatoes."
+        ]
+      ]
+    },
+    {
+      "week": 34,
+      "caption": "First earlies",
+      "meter": 2,
+      "lines": [
+        [
+          "Son",
+          "Treasure! Buried treasure!"
+        ]
+      ]
+    },
+    {
+      "week": 37,
+      "caption": "Her garlic",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "The garlic I planted in November, plaited and hung in the shed."
+        ]
+      ]
+    },
+    {
+      "week": 39,
+      "caption": "Blight warning",
+      "meter": 2,
+      "lines": [
+        [
+          "Radio",
+          "A blight warning for the midlands: damp, mild weather ahead."
+        ]
+      ]
+    },
+    {
+      "week": 43,
+      "caption": "Garden Show",
+      "meter": 2,
+      "lines": [
+        [
+          "You",
+          "Entry in, and the judges are coming round."
+        ]
+      ]
+    },
+    {
+      "week": 51,
+      "caption": "Sister's birthday",
+      "meter": 0,
+      "lines": []
+    }
+  ],
+  "cameos": [
+    {
+      "id": "son",
+      "name": "Son",
+      "chance": 35,
+      "meter": 2,
+      "lines": [
+        "Look, the robin!",
+        "Can I help? I can help.",
+        "I'm measuring myself against the sunflowers."
+      ]
+    },
+    {
+      "id": "husband",
+      "name": "Husband",
+      "chance": 25,
+      "meter": 0,
+      "lines": [
+        "Coffee's on the bench.",
+        "Want a hand with the basket?"
+      ]
+    },
+    {
+      "id": "cat",
+      "name": "Neighbour's cat",
+      "chance": 20,
+      "meter": 1,
+      "lines": [
+        "The cat's on the wall again.",
+        "The cat has napped in the fresh bed."
+      ]
+    },
+    {
+      "id": "neighbour",
+      "name": "Old neighbour",
+      "chance": 15,
+      "meter": 1,
+      "lines": [
+        "Grand soft day for it.",
+        "Great drying out today."
+      ]
+    }
+  ],
+  "hints": [
+    {
+      "id": "frost",
+      "priority": "urgent",
+      "text": "Frost tonight, cover those seedlings!"
+    },
+    {
+      "id": "gale",
+      "priority": "urgent",
+      "text": "Big wind coming. Throw a fleece over those sunflowers."
+    },
+    {
+      "id": "blight",
+      "priority": "urgent",
+      "text": "That's blight weather. Lift what you can."
+    },
+    {
+      "id": "parched",
+      "priority": "high",
+      "text": "Those plants look parched."
+    },
+    {
+      "id": "over",
+      "priority": "high",
+      "text": "Get those peas picked before they go over."
+    }
+  ],
+  "show": {
+    "showWeek": 43,
+    "defaultBonus": 3,
+    "bonuses": {
+      "chilli": 8,
+      "tomato": 6,
+      "sunflower": 6,
+      "sweet_pea": 5
+    },
+    "rosettes": [
+      {
+        "name": "First prize",
+        "colour": "red",
+        "min": 90,
+        "line": "Best in show, no question."
+      },
+      {
+        "name": "Second prize",
+        "colour": "blue",
+        "min": 75,
+        "line": "Lovely work. Very close."
+      },
+      {
+        "name": "Third prize",
+        "colour": "yellow",
+        "min": 60,
+        "line": "A fine garden."
+      },
+      {
+        "name": "Highly commended",
+        "colour": "green",
+        "min": 0,
+        "line": "Plenty to be proud of."
+      }
+    ],
+    "presents": [
+      {
+        "id": "pots",
+        "meter": 70,
+        "text": "Pots of flowers on the patio."
+      },
+      {
+        "id": "gnome",
+        "meter": 85,
+        "text": "A gnome by the shed."
+      }
+    ],
+    "cameosPerWeek": 2,
+    "closing": "[Closing message from her brother: to come]"
   }
 }"""

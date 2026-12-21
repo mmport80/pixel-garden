@@ -1,0 +1,7 @@
+[
+  { "id": "frost", "priority": "urgent", "text": "Frost tonight, cover those seedlings!" },
+  { "id": "gale", "priority": "urgent", "text": "Big wind coming. Throw a fleece over those sunflowers." },
+  { "id": "blight", "priority": "urgent", "text": "That's blight weather. Lift what you can." },
+  { "id": "parched", "priority": "high", "text": "Those plants look parched." },
+  { "id": "over", "priority": "high", "text": "Get those peas picked before they go over." }
+]
