@@ -1350,11 +1350,25 @@ eventText s e =
             Just "Blight weather coming"
 
         CropHarvested _ id _ ->
-            if Dict.get id s.harvests == Just 1 then
-                Just ("First harvest: " ++ plantName s id ++ "!")
+            let
+                pick =
+                    Content.plantById id s.content |> Maybe.map .pick |> Maybe.withDefault "pick"
+            in
+            case ( Dict.get id s.harvests == Just 1, pick ) of
+                ( True, "pick" ) ->
+                    Just ("First harvest: " ++ plantName s id ++ "!")
 
-            else
-                Just ("Picked: " ++ plantName s id)
+                ( True, _ ) ->
+                    Just ("First flowers: " ++ plantName s id ++ "!")
+
+                ( False, "cut" ) ->
+                    Just ("Cut: " ++ plantName s id)
+
+                ( False, "deadhead" ) ->
+                    Just ("Deadheaded: " ++ plantName s id)
+
+                ( False, _ ) ->
+                    Just ("Picked: " ++ plantName s id)
 
         NotReadyYet _ id w ->
             Just

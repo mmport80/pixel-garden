@@ -35,6 +35,7 @@ json =
     {
       "id": "tulip",
       "name": "Tulips",
+      "pick": "cut",
       "tender": false,
       "tall": false,
       "blightProne": false,
@@ -318,6 +319,7 @@ json =
     {
       "id": "sunflower",
       "name": "Sunflowers",
+      "pick": "cut",
       "tender": false,
       "tall": true,
       "blightProne": false,
@@ -343,6 +345,7 @@ json =
     {
       "id": "sweet_pea",
       "name": "Sweet peas",
+      "pick": "cut",
       "tender": false,
       "tall": true,
       "blightProne": false,
@@ -369,6 +372,7 @@ json =
     {
       "id": "marigold",
       "name": "Marigolds",
+      "pick": "deadhead",
       "tender": true,
       "tall": false,
       "blightProne": false,
@@ -393,6 +397,7 @@ json =
     {
       "id": "cosmos",
       "name": "Cosmos",
+      "pick": "cut",
       "tender": false,
       "tall": false,
       "blightProne": false,
@@ -417,6 +422,7 @@ json =
     {
       "id": "nasturtium",
       "name": "Nasturtiums",
+      "pick": "cut",
       "tender": true,
       "tall": false,
       "blightProne": false,
@@ -946,6 +952,16 @@ json =
       "id": "job-harvest",
       "priority": "job",
       "text": "Harvest time for the {crop}. Tap the bed and C will pick."
+    },
+    {
+      "id": "job-cut",
+      "priority": "job",
+      "text": "The {crop} are in flower. Tap the bed and C will cut some for the house."
+    },
+    {
+      "id": "job-deadhead",
+      "priority": "job",
+      "text": "The {crop} are going over. Tap the bed and C will deadhead them."
     },
     {
       "id": "job-cover",

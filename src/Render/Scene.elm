@@ -114,12 +114,33 @@ jobIcons sprites overlay s =
                             else
                                 []
 
+                        Just HarvestJob ->
+                            if Step.pickAt s i == "pick" then
+                                icon x y HarvestJob
+
+                            else
+                                scissors x y
+
                         Just job ->
                             icon x y job
 
                         Nothing ->
                             []
             )
+
+
+{-| The job icon for flowers to cut or deadhead: steel blades, red handles. -}
+scissors : Float -> Float -> List Renderable
+scissors x y =
+    let
+        px colour cells =
+            shapes [ fill colour ] (List.map (\( a, b ) -> rect ( x + a, y + b ) 1 1) cells)
+    in
+    [ shapes [ fill (Color.rgba 0.1 0.08 0.06 0.55) ] [ rect ( x - 1, y - 1 ) 9 9 ]
+    , px (Color.rgb255 0xD8 0xDC 0xE0) [ ( 1, 0 ), ( 5, 0 ), ( 2, 1 ), ( 4, 1 ), ( 2, 3 ), ( 4, 3 ) ]
+    , px (Color.rgb255 0x70 0x74 0x78) [ ( 3, 2 ) ]
+    , px (Color.rgb255 0xE0 0x40 0x30) [ ( 1, 4 ), ( 5, 4 ), ( 0, 5 ), ( 2, 5 ), ( 4, 5 ), ( 6, 5 ), ( 1, 6 ), ( 5, 6 ) ]
+    ]
 
 
 icon : Float -> Float -> Job -> List Renderable

@@ -52,6 +52,9 @@ type alias Plant =
 
     -- the label in the seed picker, when the name is too long for it
     , short : String
+
+    -- how it is gathered: "pick" for crops, "cut" or "deadhead" for flowers
+    , pick : String
     }
 
 
@@ -396,6 +399,7 @@ plantDecoder =
         |> andMap (D.maybe (D.field "job" D.string))
         |> andMap (fieldOr "slugProne" D.bool False)
         |> andMap (D.oneOf [ D.field "short" D.string, D.field "name" D.string ])
+        |> andMap (fieldOr "pick" D.string "pick")
 
 
 fourStages : List Float -> Decoder (List Float)

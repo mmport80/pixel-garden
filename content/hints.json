@@ -5,6 +5,8 @@
   { "id": "parched", "priority": "high", "text": "Those plants look parched." },
   { "id": "over", "priority": "high", "text": "Get those peas picked before they go over." },
   { "id": "job-harvest", "priority": "job", "text": "Harvest time for the {crop}. Tap the bed and C will pick." },
+  { "id": "job-cut", "priority": "job", "text": "The {crop} are in flower. Tap the bed and C will cut some for the house." },
+  { "id": "job-deadhead", "priority": "job", "text": "The {crop} are going over. Tap the bed and C will deadhead them." },
   { "id": "job-cover", "priority": "job", "text": "Cold on the way for the {crop}. Tap the bed to throw a fleece over." },
   { "id": "job-slugs", "priority": "job", "text": "Slugs on the {crop}! Tap the bed and C will pick them off." },
   { "id": "job-weeds", "priority": "job", "text": "Weeds in among the {crop}. Tap the bed to pull them." },

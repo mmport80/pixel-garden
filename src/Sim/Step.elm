@@ -1,4 +1,4 @@
-module Sim.Step exposing (apply, currentSeason, helpfulHint, moistureAt, nextJob, placeAt, step, weeksToReady)
+module Sim.Step exposing (apply, currentSeason, helpfulHint, moistureAt, nextJob, pickAt, placeAt, step, weeksToReady)
 
 {-| The whole simulation. Pure: no ports, no browser packages.
 
@@ -136,6 +136,17 @@ apply action s =
 slotAt : Int -> GameState -> Maybe Slot
 slotAt i s =
     List.drop i s.slots |> List.head
+
+
+{-| How the plant in slot i is gathered: "pick", "cut" or "deadhead". -}
+pickAt : GameState -> Int -> String
+pickAt s i =
+    case slotAt i s of
+        Just (Occupied ps) ->
+            Content.plantById ps.plant s.content |> Maybe.map .pick |> Maybe.withDefault "pick"
+
+        _ ->
+            "pick"
 
 
 setSlot : Int -> Slot -> GameState -> GameState
@@ -332,10 +343,14 @@ helpfulHint s =
                 SowJob ->
                     8
 
-        jobId job =
+        jobId i job =
             case job of
                 HarvestJob ->
-                    "job-harvest"
+                    if pickAt s i == "pick" then
+                        "job-harvest"
+
+                    else
+                        "job-" ++ pickAt s i
 
                 CoverJob ->
                     "job-cover"
@@ -392,7 +407,7 @@ helpfulHint s =
         Nothing ->
             case jobs of
                 Just ( _, i, job ) ->
-                    line (jobId job)
+                    line (jobId i job)
                         |> Maybe.map (String.replace "{crop}" (cropName i |> Maybe.withDefault "plants"))
 
                 Nothing ->
