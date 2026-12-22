@@ -123,10 +123,43 @@ suite =
                         , \_ -> Life.topHint s2 |> Maybe.map .id |> Expect.equal (Just "parched")
                         ]
                         ()
-            , test "with nothing to say, the hint button says so" <|
+            , test "with no warning to give, there is no warning" <|
                 \_ ->
                     Life.topHint (fresh 10)
                         |> Expect.equal Nothing
+            , test "the hint button always has something helpful to say, every week of the year" <|
+                \_ ->
+                    List.range 0 50
+                        |> List.filter (\w -> Step.helpfulHint (fresh w) == Nothing)
+                        |> Expect.equal []
+            , test "a warning still comes first" <|
+                \_ ->
+                    Step.helpfulHint (withDrooped (fresh 10))
+                        |> Expect.equal (Just "Parched.")
+            , test "without a warning, the hint names the job and the crop" <|
+                \_ ->
+                    let
+                        s =
+                            withDrooped (fresh 10)
+
+                        slugged =
+                            { s
+                                | slots =
+                                    List.map
+                                        (\slot ->
+                                            case slot of
+                                                Occupied ps ->
+                                                    Occupied { ps | drooped = False, slugs = True }
+
+                                                other ->
+                                                    other
+                                        )
+                                        s.slots
+                            }
+                    in
+                    Step.helpfulHint slugged
+                        |> Maybe.map (String.startsWith "Slugs on the ")
+                        |> Expect.equal (Just True)
             ]
         , describe "the Garden Show"
             [ test "a high score takes first prize" <|

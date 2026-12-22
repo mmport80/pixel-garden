@@ -68,7 +68,7 @@ The garden is viewed top-down at a slight three-quarter angle, so walls, sheds a
 
 ## Plants and growth stages
 
-Every plant has the same five stages, drawn in a 16×16 cell (tall plants use 16×32), so the player learns one visual language for all crops.
+Every plant has the same five stages, drawn in a 24×40 cell that fills its 24×24 soil tile (the soil line is row 37; short crops stay in the bottom 24 px, tall ones may reach 8 px over the bed behind), so the player learns one visual language for all crops. Each crop has its own silhouette, every plant has a dark coloured outline, and a ready crop shows its produce and the same twinkle star.
 
 1. **Seed:** a small mound with a marker stick showing the crop icon.
 2. **Sprout:** two leaves, the same for every crop except bulbs (a green spear).

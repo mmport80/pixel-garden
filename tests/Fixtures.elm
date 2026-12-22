@@ -66,7 +66,11 @@ json =
   "hints": [
     { "id": "frost", "priority": "urgent", "text": "Frost tonight!" },
     { "id": "gale", "priority": "urgent", "text": "Big wind!" },
-    { "id": "parched", "priority": "high", "text": "Parched." }
+    { "id": "parched", "priority": "high", "text": "Parched." },
+    { "id": "job-slugs", "priority": "job", "text": "Slugs on the {crop}!" },
+    { "id": "job-water", "priority": "job", "text": "Water the {crop}." },
+    { "id": "sow", "priority": "job", "text": "Sow something." },
+    { "id": "rest", "priority": "job", "text": "All grand." }
   ],
   "show": {
     "showWeek": 43,

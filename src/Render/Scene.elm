@@ -53,7 +53,7 @@ view sprites overlay picker s =
     List.concat
         [ background sprites s
         , List.indexedMap (slotView sprites s) s.slots |> List.concat
-        , jobIcons overlay s
+        , jobIcons sprites overlay s
         , family sprites overlay.people
         , particlesView overlay.particles
         , weatherView s
@@ -72,8 +72,8 @@ view sprites overlay picker s =
 her daylight. Sowing is left out (every empty slot would show it); a queued slot
 shows three dots instead.
 -}
-jobIcons : Overlay -> GameState -> List Renderable
-jobIcons overlay s =
+jobIcons : Sprites -> Overlay -> GameState -> List Renderable
+jobIcons sprites overlay s =
     List.range 0 (List.length s.slots - 1)
         |> List.concatMap
             (\i ->
@@ -96,6 +96,21 @@ jobIcons overlay s =
                     case Step.nextJob s i of
                         Just SowJob ->
                             []
+
+                        -- the slug and weed sprites are their own sign
+                        Just SlugJob ->
+                            if sprites.pests == Nothing then
+                                icon x y SlugJob
+
+                            else
+                                []
+
+                        Just WeedJob ->
+                            if sprites.pests == Nothing then
+                                icon x y WeedJob
+
+                            else
+                                []
 
                         Just job ->
                             icon x y job
@@ -386,10 +401,26 @@ slotView sprites s i slot =
                 Nothing ->
                     [ shapes [ fill pal.soil ] [ rect ( x, y ) 24 24 ] ]
 
-        -- a 16 x 32 plant cell stands on the bottom of the tile and may reach above it
+        -- a 24 x 40 plant cell: its soil line (row 37) sits on tile row 22, so tall
+        -- crops reach up over the bed behind
         plantAt row column =
             Sprites.plant row column sprites
-                |> Maybe.map (\t -> texture [] ( x + inset + 4, y + inset + 24 - 31 ) t)
+                |> Maybe.map (\t -> texture [] ( x + inset, y + inset + 22 - 37 ) t)
+
+        -- weeds come up at the front corner; slugs sit on the leaves
+        pests ps =
+            (if ps.weeds then
+                Sprites.pest 1 sprites |> Maybe.map (\t -> [ texture [] ( x + inset - 2, y + inset + 9 ) t ]) |> Maybe.withDefault []
+
+             else
+                []
+            )
+                ++ (if ps.slugs then
+                        Sprites.pest 0 sprites |> Maybe.map (\t -> [ texture [] ( x + inset + 9, y + inset + 4 ) t ]) |> Maybe.withDefault []
+
+                    else
+                        []
+                   )
 
         rowOf id =
             List.indexedMap Tuple.pair s.content.plants
@@ -484,6 +515,7 @@ slotView sprites s i slot =
                                     else
                                         []
                                    )
+                                ++ pests ps
            )
 
 

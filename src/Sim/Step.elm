@@ -1,4 +1,4 @@
-module Sim.Step exposing (apply, currentSeason, moistureAt, nextJob, placeAt, step, weeksToReady)
+module Sim.Step exposing (apply, currentSeason, helpfulHint, moistureAt, nextJob, placeAt, step, weeksToReady)
 
 {-| The whole simulation. Pure: no ports, no browser packages.
 
@@ -289,6 +289,114 @@ nextJob s i =
 
         Nothing ->
             Nothing
+
+
+{-| What the hint button says: always something useful. A warning comes first (frost,
+gale, blight, parched, going over); failing that, the most pressing job in the garden,
+naming the crop; then sowing, if anything can go in now; and if the garden really is
+fine, a word that it is and that the next week can come. Lines are in hints.json under
+`job-*`, `sow` and `rest`; `{crop}` is the crop's name.
+-}
+helpfulHint : GameState -> Maybe String
+helpfulHint s =
+    let
+        line id =
+            s.content.hints |> List.filter (\h -> h.id == id) |> List.head |> Maybe.map .text
+
+        rank job =
+            case job of
+                HarvestJob ->
+                    0
+
+                CoverJob ->
+                    1
+
+                SlugJob ->
+                    2
+
+                WeedJob ->
+                    3
+
+                WaterJob ->
+                    4
+
+                TendJob _ ->
+                    5
+
+                ClearJob ->
+                    6
+
+                UncoverJob ->
+                    7
+
+                SowJob ->
+                    8
+
+        jobId job =
+            case job of
+                HarvestJob ->
+                    "job-harvest"
+
+                CoverJob ->
+                    "job-cover"
+
+                SlugJob ->
+                    "job-slugs"
+
+                WeedJob ->
+                    "job-weeds"
+
+                WaterJob ->
+                    "job-water"
+
+                TendJob _ ->
+                    "job-tend"
+
+                ClearJob ->
+                    "job-clear"
+
+                UncoverJob ->
+                    "job-uncover"
+
+                SowJob ->
+                    "sow"
+
+        cropName i =
+            case slotAt i s of
+                Just (Occupied ps) ->
+                    Content.plantById ps.plant s.content |> Maybe.map (.name >> String.toLower)
+
+                Just (Dead id) ->
+                    Content.plantById id s.content |> Maybe.map (.name >> String.toLower)
+
+                _ ->
+                    Nothing
+
+        season =
+            (currentSeason s).id
+
+        canSow =
+            List.any (\pl -> List.member season pl.sowSeasons) s.content.plants
+
+        jobs =
+            List.range 0 (List.length s.slots - 1)
+                |> List.filterMap (\i -> nextJob s i |> Maybe.map (\j -> ( rank j, i, j )))
+                |> List.filter (\( _, _, j ) -> j /= SowJob || canSow)
+                |> List.sortBy (\( r, i, _ ) -> r * 100 + i)
+                |> List.head
+    in
+    case Life.topHint s of
+        Just h ->
+            Just h.text
+
+        Nothing ->
+            case jobs of
+                Just ( _, i, job ) ->
+                    line (jobId job)
+                        |> Maybe.map (String.replace "{crop}" (cropName i |> Maybe.withDefault "plants"))
+
+                Nothing ->
+                    line "rest"
 
 
 doTend : Int -> Job -> GameState -> ( GameState, List GameEvent )

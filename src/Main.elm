@@ -1197,9 +1197,9 @@ hintPressed game =
         s =
             game.state
     in
-    case Life.topHint s of
-        -- a hint is a toast, not a conversation: the garden keeps going
-        Just h ->
+    -- a hint is a toast, not a conversation: the garden keeps going
+    case ( Life.topHint s, Step.helpfulHint s ) of
+        ( Just h, _ ) ->
             ( { game
                 | state = { s | hintsSeen = h.id :: s.hintsSeen }
                 , toast = Just { text = "Old neighbour: " ++ h.text, msLeft = 5000 }
@@ -1207,10 +1207,11 @@ hintPressed game =
             , Cmd.none
             )
 
-        Nothing ->
-            ( { game | toast = Just { text = "Old neighbour: Nothing needs doing just now.", msLeft = 3000 } }
-            , Cmd.none
-            )
+        ( Nothing, Just text ) ->
+            ( { game | toast = Just { text = "Old neighbour: " ++ text, msLeft = 5000 } }, Cmd.none )
+
+        ( Nothing, Nothing ) ->
+            ( game, Cmd.none )
 
 
 shouldSave : GameEvent -> Bool

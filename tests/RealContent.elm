@@ -880,7 +880,7 @@ json =
       "lines": [
         "Look, the robin!",
         "Can I help? I can help.",
-        "I'm measuring myself against the sunflowers."
+        "I'm going to be taller than the sunflowers."
       ]
     },
     {
@@ -939,6 +939,56 @@ json =
       "id": "over",
       "priority": "high",
       "text": "Get those peas picked before they go over."
+    },
+    {
+      "id": "job-harvest",
+      "priority": "job",
+      "text": "Harvest time for the {crop}. Tap the bed and C will pick."
+    },
+    {
+      "id": "job-cover",
+      "priority": "job",
+      "text": "Cold on the way for the {crop}. Tap the bed to throw a fleece over."
+    },
+    {
+      "id": "job-slugs",
+      "priority": "job",
+      "text": "Slugs on the {crop}! Tap the bed and C will pick them off."
+    },
+    {
+      "id": "job-weeds",
+      "priority": "job",
+      "text": "Weeds in among the {crop}. Tap the bed to pull them."
+    },
+    {
+      "id": "job-water",
+      "priority": "job",
+      "text": "The soil under the {crop} is drying out. Tap the bed to water."
+    },
+    {
+      "id": "job-tend",
+      "priority": "job",
+      "text": "The {crop} could do with a bit of tending. Tap the bed."
+    },
+    {
+      "id": "job-clear",
+      "priority": "job",
+      "text": "Time to clear the old {crop}. Tap the bed to make room."
+    },
+    {
+      "id": "job-uncover",
+      "priority": "job",
+      "text": "The cold's passed. Tap the bed to take the fleece off the {crop}."
+    },
+    {
+      "id": "sow",
+      "priority": "job",
+      "text": "There's an empty spot. Tap it to sow: the seeds in full colour suit this time of year."
+    },
+    {
+      "id": "rest",
+      "priority": "job",
+      "text": "All's grand out there. Tap Next week and let it grow."
     }
   ],
   "show": {

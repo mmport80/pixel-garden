@@ -5,6 +5,7 @@ module Render.Sprites exposing
     , garden
     , loaded
     , person
+    , pest
     , plant
     , soil
     , sources
@@ -13,9 +14,11 @@ module Render.Sprites exposing
 {-| The generated sprite sheets in public/sprites (see art/gen). Each sheet loads on
 its own; until one has loaded, the scene draws its plain shapes instead.
 
-    plants.png   one row per crop in plants.json order, 16 x 32 cells:
-                 seed, sprout, growing, mature, ready, thirsty, dead
+    plants.png   one row per crop in plants.json order, 24 x 40 cells:
+                 seed, sprout, growing, mature, ready, thirsty, dead;
+                 the soil line is row 37
     soil.png     24 x 24 cells: dry, moist, waterlogged, frosted
+    pests.png    16 x 16 cells: slug, weed
     family.png   rows sister, husband, son; 16 x 24 frames: stand, step, stand, step, kneel
     garden.png   one 180 x 238 backdrop per season, in seasons.json order
 
@@ -29,6 +32,7 @@ type alias Sprites =
     , soil : Maybe Texture
     , family : Maybe Texture
     , garden : Maybe Texture
+    , pests : Maybe Texture
     }
 
 
@@ -37,11 +41,12 @@ type Sheet
     | Soil
     | Family
     | Garden
+    | Pests
 
 
 empty : Sprites
 empty =
-    { plants = Nothing, soil = Nothing, family = Nothing, garden = Nothing }
+    { plants = Nothing, soil = Nothing, family = Nothing, garden = Nothing, pests = Nothing }
 
 
 {-| Relative URLs, so they work under the Pages base path as well as in dev. -}
@@ -51,6 +56,7 @@ sources toMsg =
     , Texture.loadFromImageUrl "sprites/soil.png" (toMsg Soil)
     , Texture.loadFromImageUrl "sprites/family.png" (toMsg Family)
     , Texture.loadFromImageUrl "sprites/garden.png" (toMsg Garden)
+    , Texture.loadFromImageUrl "sprites/pests.png" (toMsg Pests)
     ]
 
 
@@ -69,6 +75,9 @@ loaded sheet texture sprites =
         Garden ->
             { sprites | garden = texture }
 
+        Pests ->
+            { sprites | pests = texture }
+
 
 cut : Float -> Float -> Float -> Float -> Texture -> Texture
 cut x y w h =
@@ -78,7 +87,13 @@ cut x y w h =
 {-| Row is the crop's place in plants.json; column 0 to 6 as above. -}
 plant : Int -> Int -> Sprites -> Maybe Texture
 plant row column sprites =
-    Maybe.map (cut (toFloat column * 16) (toFloat row * 32) 16 32) sprites.plants
+    Maybe.map (cut (toFloat column * 24) (toFloat row * 40) 24 40) sprites.plants
+
+
+{-| 0 slug, 1 weed. -}
+pest : Int -> Sprites -> Maybe Texture
+pest column sprites =
+    Maybe.map (cut (toFloat column * 16) 0 16 16) sprites.pests
 
 
 {-| 0 dry, 1 moist, 2 waterlogged, 3 frosted. -}
