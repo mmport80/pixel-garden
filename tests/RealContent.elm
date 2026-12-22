@@ -59,6 +59,7 @@ json =
     {
       "id": "potato_early",
       "name": "First early potatoes",
+      "short": "Earlies",
       "tender": false,
       "tall": false,
       "blightProne": true,
@@ -84,6 +85,7 @@ json =
     {
       "id": "potato_maincrop",
       "name": "Maincrop potatoes",
+      "short": "Maincrop",
       "tender": false,
       "tall": false,
       "blightProne": true,

@@ -49,6 +49,9 @@ type alias Plant =
 
     -- slugs come for it after wet weeks (seedlings of any crop are at risk too)
     , slugProne : Bool
+
+    -- the label in the seed picker, when the name is too long for it
+    , short : String
     }
 
 
@@ -392,6 +395,7 @@ plantDecoder =
         |> andMap (D.field "colour" colourDecoder)
         |> andMap (D.maybe (D.field "job" D.string))
         |> andMap (fieldOr "slugProne" D.bool False)
+        |> andMap (D.oneOf [ D.field "short" D.string, D.field "name" D.string ])
 
 
 fourStages : List Float -> Decoder (List Float)

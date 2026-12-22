@@ -106,11 +106,12 @@ pickerPanel =
     { x = 12, y = 34, w = 156, h = 238 }
 
 
-{-| Row k of the seed picker, from the top.
+{-| Crop k's cell in the seed picker: a grid three across, each cell a picture of the
+crop with its name under it.
 -}
 pickerRow : Int -> Rect
 pickerRow k =
-    { x = 18, y = 56 + k * 12, w = 144, h = 11 }
+    { x = 17 + modBy 3 k * 49, y = 52 + (k // 3) * 36, w = 48, h = 35 }
 
 
 hit : Rect -> ( Float, Float ) -> Bool

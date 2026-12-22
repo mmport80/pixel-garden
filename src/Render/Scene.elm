@@ -45,6 +45,7 @@ type alias Overlay =
     , reserved : Int
     , night : Float
     , basketBounce : Bool
+    , clock : Float
     }
 
 
@@ -52,14 +53,15 @@ view : Sprites -> Overlay -> Maybe Int -> GameState -> List Renderable
 view sprites overlay picker s =
     List.concat
         [ background sprites s
-        , List.indexedMap (slotView sprites s) s.slots |> List.concat
+        , List.indexedMap (slotView sprites overlay.clock s) s.slots |> List.concat
+        , critters sprites overlay.clock s
         , jobIcons sprites overlay s
         , family sprites overlay.people
         , particlesView overlay.particles
-        , weatherView s
+        , weatherView overlay.clock s
         , nightView overlay.night
         , hud s
-        , pickerView picker s
+        , pickerView sprites picker s
         , bottomBar overlay s
         ]
 
@@ -319,37 +321,334 @@ flatBackground s =
 
 -- WEATHER OVERLAYS
 
-{-| Frost and mist are drawn over the garden so they can be seen at a glance.
+{-| The week's weather, drawn over the garden and moving: rain streaks and splashes,
+gusts and tumbling leaves in a gale, drifting snow, glints of frost, and mist.
+Each drop or flake is placed by a fixed scatter and moved by the clock, so nothing
+needs storing between frames.
 -}
-weatherView : GameState -> List Renderable
-weatherView s =
+weatherView : Float -> GameState -> List Renderable
+weatherView clock s =
     let
-        frosty =
-            s.weather == Frost || s.weather == Snow
+        top =
+            34
 
-        frost =
-            if frosty then
-                [ shapes [ fill (Color.rgba 1 1 1 0.25) ] [ rect ( 0, 34 ) 180 192 ] ]
+        height =
+            238
 
-            else
-                []
+        -- a fixed scatter in [0, 1) for drop k
+        scatter k salt =
+            let
+                v =
+                    sin (toFloat k * 12.9898 + salt * 78.233) * 43758.5453
+            in
+            v - toFloat (floor v)
+
+        wrap v m =
+            v - m * toFloat (floor (v / m))
+
+        rain n speed len alpha =
+            shapes [ fill (Color.rgba 0.75 0.85 0.95 alpha) ]
+                (List.range 0 (n - 1)
+                    |> List.concatMap
+                        (\k ->
+                            let
+                                v =
+                                    speed * (0.8 + 0.4 * scatter k 3)
+
+                                yy =
+                                    wrap (scatter k 1 * toFloat height + clock * v) (toFloat height)
+
+                                xx =
+                                    wrap (scatter k 2 * 190 - yy * 0.25) 190 - 5
+                            in
+                            [ rect ( toFloat (round xx), toFloat (round yy + top) ) 1 len ]
+                        )
+                )
+
+        splashes n =
+            shapes [ fill (Color.rgba 0.85 0.92 1 0.7) ]
+                (List.range 0 (n - 1)
+                    |> List.concatMap
+                        (\k ->
+                            let
+                                life =
+                                    wrap (clock + scatter k 5 * 600) 600
+
+                                xx =
+                                    toFloat (round (scatter (k + floor ((clock + scatter k 5 * 600) / 600) * 31) 6 * 176))
+
+                                yy =
+                                    toFloat (round (scatter (k + floor ((clock + scatter k 5 * 600) / 600) * 31) 7 * 230 + toFloat top))
+                            in
+                            if life < 160 then
+                                [ rect ( xx - 1, yy ) 1 1, rect ( xx + 1, yy ) 1 1, rect ( xx, yy - 1 ) 1 1 ]
+
+                            else if life < 260 then
+                                [ rect ( xx - 2, yy + 1 ) 1 1, rect ( xx + 2, yy + 1 ) 1 1 ]
+
+                            else
+                                []
+                        )
+                )
+
+        gusts =
+            shapes [ fill (Color.rgba 1 1 1 0.5) ]
+                (List.range 0 23
+                    |> List.map
+                        (\k ->
+                            let
+                                v =
+                                    0.22 * (0.7 + 0.6 * scatter k 8)
+
+                                xx =
+                                    wrap (scatter k 9 * 260 + clock * v) 260 - 40
+
+                                yy =
+                                    toFloat (round (scatter k 10 * toFloat height + toFloat top + 3 * sin (clock / 300 + toFloat k)))
+                            in
+                            rect ( toFloat (round xx), yy ) (toFloat (8 + round (scatter k 11 * 14))) 1
+                        )
+                )
+
+        leaves =
+            List.range 0 17
+                |> List.map
+                    (\k ->
+                        let
+                            v =
+                                0.12 * (0.7 + 0.6 * scatter k 12)
+
+                            xx =
+                                wrap (scatter k 13 * 220 + clock * v) 220 - 20
+
+                            yy =
+                                wrap (scatter k 14 * toFloat height + 8 * sin (clock / 260 + toFloat k * 2) + clock * 0.02) (toFloat height) + toFloat top
+
+                            colour =
+                                if modBy 3 k == 0 then
+                                    Color.rgb255 0xC0 0x70 0x2A
+
+                                else if modBy 3 k == 1 then
+                                    Color.rgb255 0x8A 0xB0 0x40
+
+                                else
+                                    Color.rgb255 0xE0 0x9A 0x3A
+
+                            flip =
+                                sin (clock / 90 + toFloat k) > 0
+                        in
+                        shapes [ fill colour ]
+                            (if flip then
+                                [ rect ( toFloat (round xx), toFloat (round yy) ) 3 2, rect ( toFloat (round xx) + 1, toFloat (round yy) + 2 ) 1 1 ]
+
+                             else
+                                [ rect ( toFloat (round xx), toFloat (round yy) ) 2 3 ]
+                            )
+                    )
+
+        snow =
+            shapes [ fill (Color.rgba 1 1 1 0.9) ]
+                (List.range 0 69
+                    |> List.map
+                        (\k ->
+                            let
+                                v =
+                                    0.018 * (0.6 + 0.8 * scatter k 15)
+
+                                yy =
+                                    wrap (scatter k 16 * toFloat height + clock * v) (toFloat height) + toFloat top
+
+                                xx =
+                                    wrap (scatter k 17 * 180 + 4 * sin (clock / 700 + toFloat k)) 180
+
+                                size =
+                                    if scatter k 18 > 0.7 then
+                                        2
+
+                                    else
+                                        1
+                            in
+                            rect ( toFloat (round xx), toFloat (round yy) ) size size
+                        )
+                )
+
+        -- snow lying along the tops of the bed frames, the greenhouse, the water butt,
+        -- the compost bay, the bench and the walls
+        lying =
+            shapes [ fill (Color.rgb255 0xF4 0xF8 0xFC) ]
+                (List.map (\j -> rect ( 6, toFloat (37 + 30 * j) ) 81 2) (List.range 0 4)
+                    ++ [ rect ( 98, 41 ) 76 2
+                       , rect ( 98, 77 ) 76 2
+                       , rect ( 153, 130 ) 20 3
+                       , rect ( 98, 133 ) 26 2
+                       , rect ( 112, 167 ) 30 2
+                       , rect ( 0, 34 ) 5 2
+                       , rect ( 94, 185 ) 86 2
+                       , rect ( 95, 221 ) 85 2
+                       ]
+                )
+
+        glints =
+            shapes [ fill (Color.rgba 1 1 1 0.95) ]
+                (List.range 0 11
+                    |> List.concatMap
+                        (\k ->
+                            let
+                                life =
+                                    wrap (clock + scatter k 19 * 1400) 1400
+
+                                n =
+                                    k + floor ((clock + scatter k 19 * 1400) / 1400) * 17
+
+                                xx =
+                                    toFloat (round (scatter n 20 * 176 + 2))
+
+                                yy =
+                                    toFloat (round (scatter n 21 * 186 + toFloat top + 2))
+                            in
+                            if life < 220 then
+                                [ rect ( xx, yy ) 1 1, rect ( xx - 1, yy ) 1 1, rect ( xx + 1, yy ) 1 1, rect ( xx, yy - 1 ) 1 1, rect ( xx, yy + 1 ) 1 1 ]
+
+                            else if life < 420 then
+                                [ rect ( xx, yy ) 1 1 ]
+
+                            else
+                                []
+                        )
+                )
+
+        tint r g b a =
+            [ shapes [ fill (Color.rgba r g b a) ] [ rect ( 0, toFloat top ) 180 (toFloat height) ] ]
+
+        moving =
+            case s.weather of
+                Drizzle ->
+                    tint 0.3 0.35 0.45 0.1 ++ [ rain 36 0.11 3 0.45 ]
+
+                HeavyRain ->
+                    tint 0.15 0.2 0.32 0.22 ++ [ rain 90 0.24 5 0.6, splashes 18 ]
+
+                Gale ->
+                    tint 0.3 0.32 0.36 0.08 ++ (gusts :: leaves)
+
+                Snow ->
+                    tint 1 1 1 0.22 ++ [ lying, snow ]
+
+                Frost ->
+                    tint 1 1 1 0.22 ++ [ glints ]
+
+                Sunny ->
+                    []
 
         mist =
             if s.mist then
-                [ shapes [ fill (Color.rgba 0.7 0.72 0.7 0.3) ] [ rect ( 0, 34 ) 180 192 ] ]
+                tint 0.7 0.72 0.7 0.3
 
             else
                 []
     in
-    frost ++ mist
+    moving ++ mist
+
+
+
+-- CRITTERS
+
+
+{-| The robin is always about: it perches somewhere new each week, stands, pecks
+and hops. The neighbour's cat sits on the wall the week it visits, or naps in a bed.
+-}
+critters : Sprites -> Float -> GameState -> List Renderable
+critters sprites clock s =
+    let
+        perches =
+            [ ( 46, 68 ), ( 163, 132 ), ( 110, 135 ), ( 121, 169 ), ( 139, 146 ), ( 20, 128 ), ( 110, 223 ), ( 89, 150 ) ]
+
+        ( px, py ) =
+            perches
+                |> List.drop (modBy (List.length perches) (s.week * 5 + 3))
+                |> List.head
+                |> Maybe.withDefault ( 30, 63 )
+
+        facingLeft =
+            modBy 2 s.week == 1
+
+        phase =
+            clock - 4200 * toFloat (floor (clock / 4200))
+
+        ( frame, dy, dx ) =
+            if phase < 1800 then
+                ( 0, 0, 0 )
+
+            else if phase < 2100 then
+                ( 1, 0, 0 )
+
+            else if phase < 2400 then
+                ( 0, 0, 0 )
+
+            else if phase < 2700 then
+                ( 1, 0, 0 )
+
+            else if phase < 3300 then
+                ( 0, 0, 0 )
+
+            else if phase < 3500 then
+                ( 2, -2, 1 )
+
+            else
+                ( 0, 0, 2 )
+
+        hop =
+            if facingLeft then
+                -dx
+
+            else
+                dx
+
+        robin =
+            Sprites.critter
+                (frame
+                    + (if facingLeft then
+                        3
+
+                       else
+                        0
+                      )
+                )
+                sprites
+                |> Maybe.map (\t -> [ texture [] ( px - 8 + hop, py - 13 + dy ) t ])
+                |> Maybe.withDefault []
+
+        catVisits =
+            List.member "cat" s.lastCameo
+
+        flick =
+            phase > 3000 && phase < 3400
+
+        cat =
+            if catVisits then
+                Sprites.critter
+                    (if flick then
+                        7
+
+                     else
+                        6
+                    )
+                    sprites
+                    |> Maybe.map (\t -> [ texture [] ( -3, 140 ) t ])
+                    |> Maybe.withDefault []
+
+            else
+                []
+    in
+    robin ++ cat
 
 
 
 -- SLOTS
 
 
-slotView : Sprites -> GameState -> Int -> Slot -> List Renderable
-slotView sprites s i slot =
+slotView : Sprites -> Float -> GameState -> Int -> Slot -> List Renderable
+slotView sprites clock s i slot =
     let
         r =
             Layout.slotRect i
@@ -405,7 +704,15 @@ slotView sprites s i slot =
         -- crops reach up over the bed behind
         plantAt row column =
             Sprites.plant row column sprites
-                |> Maybe.map (\t -> texture [] ( x + inset, y + inset + 22 - 37 ) t)
+                |> Maybe.map (\t -> texture [] ( x + inset + sway, y + inset + 22 - 37 ) t)
+
+        -- in a gale every plant outdoors leans with the gusts, a pixel or two
+        sway =
+            if outdoors && s.weather == Gale then
+                toFloat (round (0.6 + 0.9 * sin (clock / 170 + toFloat i * 1.7)))
+
+            else
+                0
 
         -- weeds come up at the front corner; slugs sit on the leaves
         pests ps =
@@ -657,8 +964,8 @@ hud s =
 
 {-| The seed picker: every crop in `plants.json`, with out-of-season crops greyed.
 -}
-pickerView : Maybe Int -> GameState -> List Renderable
-pickerView picker s =
+pickerView : Sprites -> Maybe Int -> GameState -> List Renderable
+pickerView sprites picker s =
     case picker of
         Nothing ->
             []
@@ -679,21 +986,34 @@ pickerView picker s =
                         inSeason =
                             List.member season.id plant.sowSeasons
                     in
+                    -- the crop's ready picture on a patch of soil; out of season, dimmed
                     [ shapes [ fill (Color.rgb255 0x3A 0x4A 0x34) ] [ rect ( toFloat r.x, toFloat r.y ) (toFloat r.w) (toFloat r.h) ]
-                    , text
-                        [ T.font { size = 8, family = "monospace" }
-                        , T.align T.Left
-                        , fill
-                            (if inSeason then
-                                Color.white
-
-                             else
-                                Color.rgb255 0x90 0x90 0x90
-                            )
-                        ]
-                        ( toFloat r.x + 4, toFloat r.y + 8 )
-                        plant.name
+                    , shapes [ fill (Color.rgb255 0x58 0x3C 0x2C) ] [ rect ( toFloat r.x + 10, toFloat r.y + 20 ) 28 5 ]
                     ]
+                        ++ (Sprites.plantIcon k sprites
+                                |> Maybe.map (\t -> [ texture [] ( toFloat r.x + 12, toFloat r.y + 1 ) t ])
+                                |> Maybe.withDefault []
+                           )
+                        ++ (if inSeason then
+                                []
+
+                            else
+                                [ shapes [ fill (Color.rgba 0.23 0.29 0.2 0.65) ] [ rect ( toFloat r.x, toFloat r.y ) (toFloat r.w) 26 ] ]
+                           )
+                        ++ [ text
+                                [ T.font { size = 7, family = "monospace" }
+                                , T.align T.Center
+                                , fill
+                                    (if inSeason then
+                                        Color.white
+
+                                     else
+                                        Color.rgb255 0x90 0x90 0x90
+                                    )
+                                ]
+                                ( toFloat r.x + toFloat r.w / 2, toFloat r.y + 32 )
+                                plant.short
+                           ]
             in
             [ shapes [ fill (Color.rgba 0.1 0.12 0.1 0.95) ] [ rect ( toFloat p.x, toFloat p.y ) (toFloat p.w) (toFloat p.h) ]
             , text [ T.font { size = 8, family = "monospace" }, T.align T.Left, fill Color.white ]

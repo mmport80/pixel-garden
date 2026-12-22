@@ -150,66 +150,147 @@ def draw(season, pal, rnd):
         for x in (12, 44, 74):  # nail heads
             c.px(x, y - 2, wood[0])
 
-    # the greenhouse (frame 98..174 x 42..118), glass over staging, shadow below right
-    c.rect(100, 118, 76, 3, g[0])
-    c.rect(174, 44, 3, 76, g[0])
-    frame, frame_dark = '#f2f0e6', '#b8b6aa'
-    c.rect(98, 42, 76, 76, frame)
-    glass = mix(pal['sky'], '#e8f4f0', 0.65)
+    # the greenhouse (frame 98..174 x 42..118): an aluminium frame round tinted glass,
+    # wooden staging under the four slots, a ridge down the middle and a glass door at
+    # the front, so it reads as a greenhouse and not a window
+    alu = ['#5e646c', '#8a9098', '#b8bec4', '#e4e8ec']
+    c.rect(100, 126, 76, 3, g[0])  # shadow
+    c.rect(174, 44, 3, 84, g[0])
+    glass = mix(pal['sky'], '#bfe6e0', 0.55)
     if season == 'winter':
         glass = mix(glass, '#ffffff', 0.35)  # condensation
-    c.rect(101, 45, 70, 70, glass)
-    staging = ['#6e5236', '#8a6a48']
-    c.rect(102, 46, 68, 68, staging[0])
-    for y in range(47, 114, 4):
-        c.rect(102, y, 68, 1, staging[1])
-    # glazing bars between the four slots, and the lit and shaded frame edges
-    c.rect(134, 45, 4, 70, frame)
-    c.rect(101, 78, 70, 4, frame)
-    c.rect(137, 45, 1, 70, frame_dark)
-    c.rect(101, 81, 70, 1, frame_dark)
-    c.rect(98, 117, 76, 1, frame_dark)
-    c.rect(173, 42, 1, 76, frame_dark)
-    for (x, y) in ((101, 45), (138, 45), (101, 82), (138, 82)):  # glints on the glass
-        c.px(x + 1, y + 1, '#ffffff'); c.px(x + 2, y + 1, '#ffffff'); c.px(x + 1, y + 2, '#ffffff')
-    if season == 'summer':  # the vent propped open
-        c.rect(150, 40, 14, 3, frame_dark)
-        c.rect(151, 41, 12, 1, '#5a6a70')
+    c.rect(98, 42, 76, 84, alu[2])
+    c.rect(101, 45, 70, 70, mix(glass, '#5a4a3a', 0.55))
+    staging = ['#5a4028', '#7a5a3a', '#9a7a52']
+    for (sx, sy) in ((102, 46), (136, 46), (102, 80), (136, 80)):  # benches under the slots
+        c.rect(sx, sy, 34, 34, staging[1])
+        for y in range(sy + 1, sy + 34, 3):
+            c.rect(sx, y, 34, 1, staging[2])
+        c.rect(sx, sy + 33, 34, 1, staging[0])
+    # glass tint over the inside: light diagonal reflections on each pane
+    for (px0, py0) in ((101, 45), (138, 45), (101, 82), (138, 82)):
+        for k in range(0, 33):
+            for d in (0, 1):
+                x, y = px0 + k + d, py0 + 32 - k
+                if px0 <= x < px0 + 33 and py0 <= y < py0 + 33 and (k // 4) % 3 == 0:
+                    c.px(x, y, mix(c.get(x, y), '#ffffff', 0.35))
+        c.px(px0 + 1, py0 + 1, '#ffffff'); c.px(px0 + 2, py0 + 1, '#ffffff'); c.px(px0 + 1, py0 + 2, '#ffffff')
+    # frame: outer edges lit top-left, the ridge down the middle, the cross bar
+    c.rect(98, 42, 76, 2, alu[3]); c.rect(98, 42, 2, 84, alu[3])
+    c.rect(172, 42, 2, 84, alu[1]); c.rect(98, 124, 76, 2, alu[0])
+    c.rect(134, 42, 4, 76, alu[2]); c.rect(134, 42, 1, 76, alu[3]); c.rect(137, 42, 1, 76, alu[0])
+    c.rect(98, 78, 76, 4, alu[2]); c.rect(98, 78, 76, 1, alu[3]); c.rect(98, 81, 76, 1, alu[0])
+    for x in range(100, 172, 6):  # ridge cap bolts along the top
+        c.px(x, 43, alu[1])
+    # the front: a low glass wall with a sliding door in the middle
+    c.rect(100, 116, 72, 8, mix(glass, '#ffffff', 0.15))
+    c.rect(100, 116, 72, 1, alu[1])
+    c.rect(127, 115, 18, 10, alu[2])
+    c.rect(129, 117, 14, 7, mix(glass, '#ffffff', 0.3))
+    c.rect(136, 117, 1, 7, alu[1])
+    c.px(134, 120, alu[0]); c.px(134, 121, alu[0])  # handle
+    c.px(130, 118, '#ffffff')
+    if season == 'summer':  # the roof vent propped open
+        c.rect(150, 39, 16, 3, alu[1])
+        c.rect(151, 40, 14, 1, '#3a4248')
 
-    # a water butt on the grass, lit from the top-left
-    bx, by = 150, 132
-    c.rect(bx + 2, by + 18, 14, 2, g[0])
-    butt = ['#1e3a2c', '#2c5440', '#3e7254', '#5a9470']
-    for x in range(bx, bx + 14):
-        shade = butt[3] if x < bx + 3 else butt[2] if x < bx + 8 else butt[1] if x < bx + 12 else butt[0]
-        c.rect(x, by + 3, 1, 15, shade)
-    c.rect(bx, by, 14, 3, butt[1])
-    c.rect(bx + 1, by + 1, 12, 1, '#4c7091' if season != 'winter' else '#c4dceb')  # water, ice in winter
-    for y in (by + 7, by + 13):
-        c.rect(bx, y, 14, 1, butt[0])
-    c.rect(bx + 12, by + 14, 3, 2, '#8a8276')  # the tap
+    # a compost bay of slatted boards, the heap in it, scraps on top and a fork in it
+    cx, cy = 98, 134
+    c.rect(cx + 2, cy + 22, 26, 2, g[0])
+    c.rect(cx, cy, 26, 22, wood[1])
+    heap = ['#2e2018', '#4a3424', '#6a4c32', '#8a6644']
+    for y in range(cy + 3, cy + 20):
+        for x in range(cx + 3, cx + 23):
+            d = ((x - (cx + 13)) / 10.5) ** 2 + ((y - (cy + 13)) / 8.5) ** 2
+            if d <= 1:
+                c.px(x, y, heap[1] if (x * 7 + y * 3) % 5 else heap[0])
+                if d < 0.45 and (x + y) % 3 == 0:
+                    c.px(x, y, heap[2])
+                if d < 0.15:
+                    c.px(x, y, heap[3])
+    for (x, y, col) in ((cx + 9, cy + 9, '#e8902a'), (cx + 10, cy + 9, '#e8902a'), (cx + 15, cy + 11, '#7ab040'),
+                        (cx + 16, cy + 12, '#7ab040'), (cx + 12, cy + 15, '#f0ece0'), (cx + 7, cy + 14, '#c84a3a'),
+                        (cx + 18, cy + 8, '#d8c040'), (cx + 13, cy + 7, '#7ab040')):
+        c.px(x, y, col)
+    for side in (cx, cx + 23):  # posts and slats, lit on the left
+        c.rect(side, cy, 3, 22, wood[2]); c.rect(side, cy, 1, 22, wood[3]); c.rect(side + 2, cy, 1, 22, wood[0])
+    for y in (cy, cy + 19):
+        c.rect(cx, y, 26, 3, wood[2]); c.rect(cx, y, 26, 1, wood[3]); c.rect(cx, y + 2, 26, 1, wood[0])
+    for x in range(cx + 4, cx + 23, 5):
+        c.px(x, cy + 20, wood[0])
+    # the fork: a handle leaning out of the heap and its tines in it
+    for k in range(9):
+        c.px(cx + 20 - k // 3, cy - 4 + k, '#b08850' if k else '#5a3a22')
+    c.rect(cx + 16, cy + 5, 4, 1, '#9aa0a8')
+    for x in (cx + 16, cx + 18):
+        c.px(x, cy + 6, '#9aa0a8')
 
-    # a little compost bin in the far corner
-    cx, cy = 116, 150
-    c.rect(cx + 1, cy + 12, 16, 2, g[0])
-    for x in range(cx, cx + 16, 4):
-        c.rect(x, cy, 3, 12, wood[2])
-        c.rect(x, cy, 1, 12, wood[3])
-        c.rect(x + 2, cy, 1, 12, wood[1])
-    c.rect(cx, cy + 3, 16, 1, wood[0])
-    c.rect(cx + 2, cy - 1, 12, 2, '#4a3428')
+    # the water butt: a ribbed green barrel with a lid, a brass tap, and the watering
+    # can waiting by it, so water reads as water
+    bx, by = 154, 132
+    c.rect(bx + 3, by + 24, 18, 3, g[0])
+    butt = ['#163024', '#244a36', '#346a4c', '#4c8a64', '#74ac84']
+    for x in range(bx, bx + 18):
+        t = (x - bx) / 17
+        shade = butt[4] if t < 0.12 else butt[3] if t < 0.35 else butt[2] if t < 0.7 else butt[1] if t < 0.9 else butt[0]
+        c.rect(x, by + 4, 1, 21, shade)
+    for y in (by + 9, by + 16, by + 22):  # ribs
+        for x in range(bx, bx + 18):
+            c.px(x, y, mix(c.get(x, y), '#0a1a14', 0.35))
+            c.px(x, y - 1, mix(c.get(x, y - 1), '#ffffff', 0.12))
+    c.rect(bx - 1, by, 20, 5, butt[2])  # the lid, an ellipse seen from above
+    c.rect(bx, by - 1, 18, 1, butt[3]); c.rect(bx - 1, by + 4, 20, 1, butt[0])
+    c.rect(bx + 2, by + 1, 14, 3, '#5a8ab0' if season != 'winter' else '#d8eaf4')  # water, or ice
+    c.rect(bx + 3, by + 1, 5, 1, '#a8d0ec' if season != 'winter' else '#ffffff')
+    c.rect(bx + 18, by + 18, 3, 2, '#c8a040'); c.px(bx + 20, by + 20, '#8a6a20')  # brass tap
+    c.px(bx + 20, by + 21, '#7ab0d8')  # a drip
+    # the watering can: galvanised, a long spout with a rose, a handle over the top
+    wx, wy = 134, 146
+    c.rect(wx + 2, wy + 11, 14, 2, g[0])
+    can = ['#5a6470', '#8a96a2', '#b4c0cc', '#dce4ec']
+    c.rect(wx + 2, wy + 3, 10, 9, can[1]); c.rect(wx + 2, wy + 3, 3, 9, can[2]); c.rect(wx + 10, wy + 3, 2, 9, can[0])
+    c.px(wx + 3, wy + 4, can[3])
+    for k in range(6):  # spout
+        c.px(wx + 12 + k, wy + 9 - k, can[1]); c.px(wx + 12 + k, wy + 10 - k, can[0])
+    c.rect(wx + 17, wy + 2, 3, 3, can[2]); c.px(wx + 18, wy + 3, can[0])  # rose
+    for x in range(wx + 3, wx + 11):  # handle
+        c.px(x, wy, can[2])
+    c.px(wx + 3, wy + 1, can[2]); c.px(wx + 3, wy + 2, can[2]); c.px(wx + 10, wy + 1, can[1]); c.px(wx + 10, wy + 2, can[1])
 
-    # the kitchen wall (94..180 x 188..226) with the window the windowsill slots sit in
+    # a garden bench, with E's coffee mug on it
+    bx, by = 112, 168
+    c.rect(bx + 2, by + 10, 30, 2, g[0])
+    for y, col in ((by, wood[3]), (by + 1, wood[2]), (by + 3, wood[3]), (by + 4, wood[2]), (by + 6, wood[2]), (by + 7, wood[1])):
+        c.rect(bx, y, 30, 1, col)
+    for x in (bx + 1, bx + 27):
+        c.rect(x, by + 8, 2, 3, '#3a3a3a')
+    c.rect(bx + 21, by + 1, 4, 4, '#f2f0e6'); c.rect(bx + 22, by + 1, 2, 1, '#4a2e1e'); c.px(bx + 25, by + 2, '#f2f0e6')
+    c.px(bx + 24, by + 4, '#b8b6aa')
+
+    # the kitchen wall (94..180 x 186..226) and its window, with curtains and a warm
+    # light inside, the windowsill slots on the sill
     render = ['#8a7a68', '#b09a84', '#c8b49c']
     c.rect(94, 186, 86, 40, render[1])
     c.rect(94, 186, 86, 2, render[2])
     speckle(c, rnd, 95, 188, 84, 37, [render[0], render[2]], 30)
     c.rect(97, 191, 81, 32, '#f2f0e6')  # window frame
-    c.rect(98, 192, 79, 30, '#3c4a5a')  # dark glass of the kitchen
-    c.rect(98, 192, 79, 2, '#56687a')
+    for y in range(192, 222):  # glass: dusk blue at the top to the kitchen's lamp glow
+        t = (y - 192) / 29
+        c.rect(98, y, 79, 1, mix('#3c4c64', '#a07850', t * 0.7))
+    for x0 in (98, 124, 150):  # reflections on each pane
+        for k in range(10):
+            c.px(x0 + 3 + k, 193 + k, mix(c.get(x0 + 3 + k, 193 + k), '#ffffff', 0.25))
+    gingham = ['#c84a4a', '#f0e8e0']
+    for (x0, w) in ((98, 4), (173, 4)):
+        for y in range(192, 214):
+            for x in range(x0, x0 + w):
+                c.px(x, y, gingham[(x // 2 + y // 2) % 2])
+        c.rect(x0, 213, w, 1, '#8a2a2a')
+    c.rect(97, 191, 81, 1, '#ffffff')
     for x in (124, 150):
-        c.rect(x, 192, 2, 30, '#f2f0e6')
+        c.rect(x, 192, 2, 30, '#f2f0e6'); c.rect(x + 1, 192, 1, 30, '#c8c4b8')
     c.rect(95, 222, 85, 3, '#d8d2c4')  # stone sill
+    c.rect(95, 222, 85, 1, '#ece8dc')
     c.rect(95, 224, 85, 1, '#9a9284')
 
     # the step down to the patio, then concrete slabs with lit joints

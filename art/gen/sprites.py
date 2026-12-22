@@ -49,6 +49,7 @@ HUSK = ['#5a4a40', '#86705c', '#ab9478', '#cdb89a']
 PALE = ['#1e4a3a', '#36703e', '#5a9a48', '#86c05a', '#b4dc7c', '#e0f0b0']  # nasturtium
 INK = '#0e1a22'  # the outline is this, mixed with the colour it borders
 GLINT = '#fffbe8'
+SPARKS = {GLINT, '#fff0a0', '#ffe070', '#fff6c8'}
 
 CELL_W, CELL_H = 24, 40
 GROUND = 37  # the soil line; the mound sits on rows 36 to 38
@@ -725,27 +726,29 @@ def crop_cells(plant):
 
 # ---------------------------------------------------------------- pests, 16 x 16
 def slug():
-    """An orange-brown garden slug, glossy, eye stalks up, on a silver trail. Not soil
-    coloured: it must read as an animal at a glance."""
+    """A leopard slug: pale and spotted, with two eye stalks and a silver trail, so it
+    reads as an animal on dark soil and on green leaves alike."""
     c = Cell(16, 16)
-    body = ["........a.a.....",
-            "........b.b.....",
-            ".......1221.....",
-            "...112223321....",
-            ".11222333332....",
-            "1122222222210...",
-            ".000000000000..."]
-    key = {'0': '#6a2a14', '1': '#a04a1e', '2': '#d06a28', '3': '#f09a50',
-           'a': '#3a1a10', 'b': '#a04a1e'}
+    body = ["...........a..a.",
+            "...........1..1.",
+            "............1.1.",
+            "..........12221.",
+            ".....01122332221",
+            "...011232323322.",
+            ".01122223222222.",
+            ".11222222222221.",
+            "1111111111111...",
+            "..000000000....."]
+    key = {'0': '#5a4a3a', '1': '#9a8a74', '2': '#d4c6a8', '3': '#3a3028',
+           'a': '#2a2018', 'b': '#9a8a74'}
     for j, row in enumerate(body):
         for i, ch in enumerate(row):
             if ch != '.':
-                c.set(i + 1, 6 + j, key[ch])
-    c.set(9, 9, GLINT); c.set(10, 9, '#ffd0a0')
-    for x in range(0, 14):  # slime trail behind it
-        if x % 3 != 2:
-            c.set(x - 3, 13, '#c8d8e0')
-    outline(c)
+                c.set(i, 3 + j, key[ch])
+    c.set(12, 6, '#2a2018')  # the eye-ish spot on the head
+    c.set(8, 8, GLINT); c.set(9, 8, '#fff6e0'); c.set(4, 10, '#f0e8d4')
+    for x in range(0, 6):  # the silver trail behind it
+        c.set(x, 13, '#d8e8f0' if x % 2 else '#a8c0cc')
     return c
 
 
@@ -763,6 +766,132 @@ def weed():
     outline(c)
     return c
 
+
+
+
+# ---------------------------------------------------------------- critters, 16 x 16
+ROBIN = {'k': '#1a1418', 'b': '#6a4a30', 'B': '#8a6440', 'h': '#a8845a', 'r': '#e0602a', 'R': '#f08a48',
+         'w': '#ece4d8', 'g': '#b8b0a4', 'l': '#5a3a2a', 'e': '#0c0a0a', 'i': '#ffffff'}
+ROBIN_FRAMES = {
+    'stand': ["................",
+              "................",
+              "................",
+              "................",
+              "........kbbk....",
+              ".......kbheBk...",
+              ".......kRRrkk...",
+              "......kRRRrk....",
+              ".bbk.kbRRrrwk...",
+              "..kbbbBbrrwwk...",
+              "...kbbbbwwwk....",
+              "....kkbwwgk.....",
+              "......kkkk......",
+              "......l..l......",
+              ".....ll.ll......",
+              "................"],
+    'peck': ["................",
+             "................",
+             "................",
+             "................",
+             "................",
+             "................",
+             "................",
+             ".bbk...kbbk.....",
+             "..kbbkkbheBk....",
+             "...kbbBbRRrkk...",
+             "...kbbbRRrrwk...",
+             "....kbbbrwwgk...",
+             ".....kkkwwkk....",
+             "......kkkk......",
+             "......l..l......",
+             ".....ll.ll......"],
+    'hop': ["................",
+            "................",
+            "........kbbk....",
+            ".......kbheBk...",
+            ".......kRRrkk...",
+            "......kRRRrk....",
+            ".bbk.kbRRrrwk...",
+            "..kbbbBbrrwwk...",
+            "...kbbbbwwwk....",
+            "....kkbwwgk.....",
+            "......kkkk......",
+            ".....l....l.....",
+            "................",
+            "................",
+            "................",
+            "................"],
+}
+CAT = {'k': '#141418', 'K': '#2a2a32', 'G': '#44444e', 'w': '#ece8e0', 'W': '#c8c4bc', 'e': '#c8d840',
+       'p': '#e890a0', 'n': '#d06070'}
+CAT_FRAMES = {
+    'sit': ["................",
+            "....k.....k.....",
+            "....kk...kk.....",
+            "....kGKKKGk.....",
+            "....KeKKKeK.....",
+            "....KKwnwKK.....",
+            ".....KwwwK......",
+            "....KKKwKKK.....",
+            "...KKKwwwKKK....",
+            "...KGKwwwKKK....",
+            "...KGKwwwKKKk...",
+            "...KKKwwwKKK.k..",
+            "...KKwwKwwKK..k.",
+            "....ww...ww..kk.",
+            "................",
+            "................"],
+    'flick': ["................",
+              "....k.....k.....",
+              "....kk...kk.....",
+              "....kGKKKGk.....",
+              "....KeKKKeK.....",
+              "....KKwnwKK.....",
+              ".....KwwwK......",
+              "....KKKwKKK.....",
+              "...KKKwwwKKK....",
+              "...KGKwwwKKK..k.",
+              "...KGKwwwKKK.k..",
+              "...KKKwwwKKKk...",
+              "...KKwwKwwKK....",
+              "....ww...ww.....",
+              "................",
+              "................"],
+    'curl': ["................",
+             "................",
+             "................",
+             "................",
+             "................",
+             "................",
+             "................",
+             "................",
+             "....KKKKKK......",
+             "..KKGGKKKKKk....",
+             ".KGKKKKKKKKKk...",
+             ".KKKKKKKKKwwk...",
+             ".kwwKKKKKwKKk...",
+             "..kkwwwwwKKk....",
+             "....kkkkkkk.....",
+             "................"],
+}
+
+
+def from_rows(rows, key, flip=False):
+    c = Cell(16, 16)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                c.set(15 - x if flip else x, y, key[ch])
+    return c
+
+
+def critter_cells():
+    """Robin: stand, peck, hop facing right, then the same facing left; the cat on the
+    wall: sitting, a flick of the tail, curled up asleep."""
+    out = [from_rows(ROBIN_FRAMES[f], ROBIN) for f in ('stand', 'peck', 'hop')]
+    out += [from_rows(ROBIN_FRAMES[f], ROBIN, flip=True) for f in ('stand', 'peck', 'hop')]
+    out += [from_rows(CAT_FRAMES[f], CAT) for f in ('sit', 'flick', 'curl')]
+    return out
 
 # ---------------------------------------------------------------- soil, 24 x 24
 CLUSTERS = [[(0, 0), (1, 0)], [(0, 0), (0, 1)], [(0, 0), (1, 0), (0, 1)],
@@ -867,6 +996,30 @@ def main():
     paint(pests, slug().px, 0, 0)
     paint(pests, weed().px, 16, 0)
     pests.save(out / 'pests.png')
+
+    # the seed picker's icons: each crop's ready picture, the 24 rows from its top (or
+    # from the soil up, for short crops), so a sunflower shows its head
+    icons = Image.new('RGBA', (24, 24 * len(plants)), (0, 0, 0, 0))
+    for row in range(len(plants)):
+        cell = sheet.crop((4 * CELL_W, row * CELL_H, 5 * CELL_W, (row + 1) * CELL_H))
+        bbox = cell.getbbox()
+        top = min(bbox[1] if bbox else 15, 15)
+        icon = cell.crop((0, top, 24, top + 24))
+        px = icon.load()
+        for y in range(24):  # the twinkle star is for the garden, not the picker
+            for x in range(24):
+                if px[x, y][3] and hexs(px[x, y][:3]) in SPARKS:
+                    px[x, y] = (0, 0, 0, 0)
+        icons.alpha_composite(icon, (0, row * 24))
+    icons.save(out / 'icons.png')
+
+    critters = Image.new('RGBA', (16 * 9, 16), (0, 0, 0, 0))
+    for i, cell in enumerate(critter_cells()):
+        paint(critters, cell.px, i * 16, 0)
+    critters.save(out / 'critters.png')
+    big = Image.new('RGBA', (16 * 9, 16), rgb('#5a9a48') + (255,))
+    big.alpha_composite(critters)
+    big.resize((16 * 9 * 8, 16 * 8), Image.NEAREST).save(ROOT / 'art/gen/critters-preview.png')
 
     # a preview at 4x: each crop standing on moist soil as in the game (cell bottom
     # row 37 on tile row 22), then the soil states and the pests on soil

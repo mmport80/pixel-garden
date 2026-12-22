@@ -1,12 +1,14 @@
 module Render.Sprites exposing
     ( Sheet(..)
     , Sprites
+    , critter
     , empty
     , garden
     , loaded
     , person
     , pest
     , plant
+    , plantIcon
     , soil
     , sources
     )
@@ -19,6 +21,9 @@ its own; until one has loaded, the scene draws its plain shapes instead.
                  the soil line is row 37
     soil.png     24 x 24 cells: dry, moist, waterlogged, frosted
     pests.png    16 x 16 cells: slug, weed
+    icons.png    24 x 24, one per crop: its ready picture, for the seed picker
+    critters.png 16 x 16 cells: robin stand, peck, hop facing right, the same facing
+                 left, then the cat sitting, flicking its tail, curled asleep
     family.png   rows sister, husband, son; 16 x 24 frames: stand, step, stand, step, kneel
     garden.png   one 180 x 238 backdrop per season, in seasons.json order
 
@@ -33,6 +38,8 @@ type alias Sprites =
     , family : Maybe Texture
     , garden : Maybe Texture
     , pests : Maybe Texture
+    , critters : Maybe Texture
+    , icons : Maybe Texture
     }
 
 
@@ -42,11 +49,13 @@ type Sheet
     | Family
     | Garden
     | Pests
+    | Critters
+    | Icons
 
 
 empty : Sprites
 empty =
-    { plants = Nothing, soil = Nothing, family = Nothing, garden = Nothing, pests = Nothing }
+    { plants = Nothing, soil = Nothing, family = Nothing, garden = Nothing, pests = Nothing, critters = Nothing, icons = Nothing }
 
 
 {-| Relative URLs, so they work under the Pages base path as well as in dev. -}
@@ -57,6 +66,8 @@ sources toMsg =
     , Texture.loadFromImageUrl "sprites/family.png" (toMsg Family)
     , Texture.loadFromImageUrl "sprites/garden.png" (toMsg Garden)
     , Texture.loadFromImageUrl "sprites/pests.png" (toMsg Pests)
+    , Texture.loadFromImageUrl "sprites/critters.png" (toMsg Critters)
+    , Texture.loadFromImageUrl "sprites/icons.png" (toMsg Icons)
     ]
 
 
@@ -78,6 +89,12 @@ loaded sheet texture sprites =
         Pests ->
             { sprites | pests = texture }
 
+        Critters ->
+            { sprites | critters = texture }
+
+        Icons ->
+            { sprites | icons = texture }
+
 
 cut : Float -> Float -> Float -> Float -> Texture -> Texture
 cut x y w h =
@@ -88,6 +105,18 @@ cut x y w h =
 plant : Int -> Int -> Sprites -> Maybe Texture
 plant row column sprites =
     Maybe.map (cut (toFloat column * 24) (toFloat row * 40) 24 40) sprites.plants
+
+
+{-| A crop's 24 x 24 picture for the seed picker, row as in plants.png. -}
+plantIcon : Int -> Sprites -> Maybe Texture
+plantIcon row sprites =
+    Maybe.map (cut 0 (toFloat row * 24) 24 24) sprites.icons
+
+
+{-| A critter frame, 0 to 8 as above. -}
+critter : Int -> Sprites -> Maybe Texture
+critter column sprites =
+    Maybe.map (cut (toFloat column * 16) 0 16 16) sprites.critters
 
 
 {-| 0 slug, 1 weed. -}

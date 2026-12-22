@@ -89,6 +89,9 @@ type alias Game =
     , night : Maybe Float
     , endWeekAfter : Bool
     , basketMs : Float
+
+    -- milliseconds since start, wrapped each hour, for idle animation and weather
+    , clock : Float
     }
 
 
@@ -213,6 +216,7 @@ init value =
                     , night = Nothing
                     , endWeekAfter = False
                     , basketMs = 0
+                    , clock = 0
                     }
                 )
             , Cmd.none
@@ -388,6 +392,49 @@ updateGame msg game =
                 "Escape" ->
                     ( { game | picker = Nothing, menu = Nothing }, Cmd.none )
 
+                -- dev only: cycle the weather, and bring the cat, to check how they look
+                "w" ->
+                    if game.dev then
+                        let
+                            st =
+                                game.state
+
+                            next =
+                                case st.weather of
+                                    Weather.Sunny ->
+                                        Weather.Drizzle
+
+                                    Weather.Drizzle ->
+                                        Weather.HeavyRain
+
+                                    Weather.HeavyRain ->
+                                        Weather.Gale
+
+                                    Weather.Gale ->
+                                        Weather.Snow
+
+                                    Weather.Snow ->
+                                        Weather.Frost
+
+                                    Weather.Frost ->
+                                        Weather.Sunny
+                        in
+                        ( { game | state = { st | weather = next } }, Cmd.none )
+
+                    else
+                        ( game, Cmd.none )
+
+                "c" ->
+                    if game.dev then
+                        let
+                            st =
+                                game.state
+                        in
+                        ( { game | state = { st | lastCameo = "cat" :: st.lastCameo } }, Cmd.none )
+
+                    else
+                        ( game, Cmd.none )
+
                 _ ->
                     ( game, Cmd.none )
 
@@ -524,6 +571,12 @@ frame dt game =
                         |> List.filter (\b -> b.msLeft > 0)
                 , particles = Fx.tick dt game.particles
                 , basketMs = max 0 (game.basketMs - dt)
+                , clock =
+                    if game.clock + dt > 3600000 then
+                        game.clock + dt - 3600000
+
+                    else
+                        game.clock + dt
             }
     in
     if game.paused || game.hidden || game.menu /= Nothing || game.state.finished then
@@ -1480,6 +1533,7 @@ viewGame game =
                     , reserved = reserved game
                     , night = darkness game
                     , basketBounce = game.basketMs > 0 && game.basketMs < 300
+                    , clock = game.clock
                     }
                     game.picker
                     game.state
@@ -1548,7 +1602,7 @@ dialogueBox scale game =
 -}
 hintButton : Float -> Game -> List (Html Msg)
 hintButton scale game =
-    if game.state.finished || game.menu /= Nothing || not (List.isEmpty game.dialogue) then
+    if game.state.finished || game.menu /= Nothing || game.picker /= Nothing || not (List.isEmpty game.dialogue) then
         []
 
     else
@@ -1633,7 +1687,7 @@ endingCard scale game =
 -}
 menuButton : Float -> Game -> List (Html Msg)
 menuButton scale game =
-    if game.state.finished || game.menu /= Nothing || not (List.isEmpty game.dialogue) then
+    if game.state.finished || game.menu /= Nothing || game.picker /= Nothing || not (List.isEmpty game.dialogue) then
         []
 
     else
