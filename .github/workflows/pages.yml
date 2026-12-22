@@ -2,7 +2,7 @@ name: Deploy game to GitHub Pages
 
 on:
   push:
-    branches: [milestone-4-life]
+    branches: [core-loop]
   workflow_dispatch:
 
 permissions:
