@@ -4,7 +4,7 @@
   { "id": "husband", "name": "E", "chance": 25, "meter": 0, "lines": [
       "Coffee's on the bench.", "Want a hand with the basket?" ] },
   { "id": "cat", "name": "Sean's cat", "chance": 20, "meter": 1, "lines": [
-      "Sean's cat is on the wall again.", "The cat has napped in the fresh bed." ] },
+      "On the wall again, watching you dig.", "Napped in the fresh bed. Again." ] },
   { "id": "neighbour", "name": "Sean", "chance": 15, "meter": 1, "lines": [
       "Grand soft day for it.", "Great drying out today." ] }
 ]

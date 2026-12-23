@@ -661,8 +661,70 @@ critters sprites clock s =
             else
                 []
     in
-    robin ++ cat ++ bumblebee clock s ++ birthday clock s
+    robin ++ cat ++ bumblebee clock s ++ cressHead clock s ++ birthday clock s
 
+
+
+{-| Gerald, T's cress-head egg, in an egg cup on the windowsill ledge between the first
+two pots. Sown with a felt-pen face in week 9; his cress hair comes up in week 10
+(the week T names him), grows longer and messier, and he is gone after week 15.
+-}
+cressHead : Float -> GameState -> List Renderable
+cressHead clock s =
+    if s.week < 9 || s.week > 15 then
+        []
+
+    else
+        let
+            cx =
+                122
+
+            base =
+                221
+
+            px colour cells =
+                shapes [ fill colour ] (List.map (\( a, b ) -> rect ( cx + toFloat a, base + toFloat b ) 1 1) cells)
+
+            hair =
+                clamp 0 3 (s.week - 9)
+
+            sway =
+                if modBy 2 (floor (clock / 900)) == 0 then
+                    0
+
+                else
+                    1
+
+            sprigs =
+                -- each sprig: a pale stem, then a two-leaf top that tips with the sway
+                List.concatMap
+                    (\( a, h ) ->
+                        List.map (\k -> ( a, -9 - k )) (List.range 0 (h - 1))
+                    )
+                    (List.map (\( a, h ) -> ( a, min h hair )) [ ( 1, 2 ), ( 2, 3 ), ( 3, 2 ), ( 4, 3 ), ( 5, 2 ) ])
+
+            tops =
+                List.filterMap
+                    (\( a, h ) ->
+                        if min h hair > 0 then
+                            Just ( a + sway * (a - 3) // 2, -9 - min h hair )
+
+                        else
+                            Nothing
+                    )
+                    [ ( 1, 2 ), ( 2, 3 ), ( 3, 2 ), ( 4, 3 ), ( 5, 2 ) ]
+        in
+        [ px (Color.rgb255 0x3A 0x5A 0x9A) [ ( 1, -2 ), ( 2, -2 ), ( 3, -2 ), ( 4, -2 ), ( 5, -2 ), ( 2, -1 ), ( 3, -1 ), ( 4, -1 ), ( 1, 0 ), ( 2, 0 ), ( 3, 0 ), ( 4, 0 ), ( 5, 0 ) ]
+        , px (Color.rgb255 0x6A 0x9A 0xD8) [ ( 1, -2 ), ( 1, 0 ) ]
+        , px (Color.rgb255 0xF4 0xEC 0xDC) [ ( 1, -8 ), ( 2, -8 ), ( 3, -8 ), ( 4, -8 ), ( 5, -8 ), ( 0, -7 ), ( 1, -7 ), ( 2, -7 ), ( 3, -7 ), ( 4, -7 ), ( 5, -7 ), ( 6, -7 ), ( 0, -6 ), ( 1, -6 ), ( 3, -6 ), ( 5, -6 ), ( 6, -6 ), ( 0, -5 ), ( 1, -5 ), ( 2, -5 ), ( 3, -5 ), ( 4, -5 ), ( 5, -5 ), ( 6, -5 ), ( 0, -4 ), ( 1, -4 ), ( 5, -4 ), ( 6, -4 ), ( 1, -3 ), ( 2, -3 ), ( 3, -3 ), ( 4, -3 ), ( 5, -3 ) ]
+        , px (Color.rgb255 0xD0 0xC4 0xB0) [ ( 6, -5 ), ( 6, -4 ), ( 5, -3 ) ]
+
+        -- the felt-pen face: two eyes and a big smile
+        , px (Color.rgb255 0x1C 0x16 0x12) [ ( 2, -6 ), ( 4, -6 ), ( 2, -4 ), ( 3, -4 ), ( 4, -4 ) ]
+        , px (Color.rgb255 0xE8 0x80 0x80) [ ( 1, -5 ), ( 5, -5 ) ]
+        , px (Color.rgb255 0x6A 0xA8 0x3A) sprigs
+        , px (Color.rgb255 0x9A 0xD8 0x58) tops
+        ]
 
 
 {-| Her birthday, when the year ends: bunting across the garden and a greeting.

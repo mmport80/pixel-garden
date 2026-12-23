@@ -930,8 +930,8 @@ json =
       "chance": 20,
       "meter": 1,
       "lines": [
-        "Sean's cat is on the wall again.",
-        "The cat has napped in the fresh bed."
+        "On the wall again, watching you dig.",
+        "Napped in the fresh bed. Again."
       ]
     },
     {
