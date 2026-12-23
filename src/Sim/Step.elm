@@ -243,6 +243,9 @@ nextJob s i =
         -- rain on soil that is already waterlogged: seedlings rot unless the bed is covered
         rotComing =
             (s.forecast == Drizzle || s.forecast == HeavyRain) && p.moisture >= s.content.rules.maxMoisture
+
+        driesOut plant =
+            (weatherOnPlace s.content.rules (Calendar.seasonFor s.content.seasons (s.week + 1)) s.forecast (Garden.placeIndex place) p).moisture < plant.waterNeed
     in
     case slotAt i s of
         Just (Dead _) ->
@@ -292,7 +295,9 @@ nextJob s i =
                     else if bed && p.covered && not frostComing && not rotComing && s.forecast /= Gale then
                         Just UncoverJob
 
-                    else if p.moisture <= plant.waterNeed && p.moisture < cap then
+                    -- water when it is low now, or when the forecast week will dry it below
+                    -- what the plant needs, so a careful gardener's plants never droop
+                    else if (p.moisture <= plant.waterNeed || driesOut plant) && p.moisture < cap then
                         Just WaterJob
 
                     else
@@ -486,8 +491,10 @@ soak i s =
                 _ ->
                     s.content.rules.maxMoisture
 
+        -- in summer to the brim, which a sunny greenhouse week (2 lost) still leaves
+        -- at 2, enough for tomatoes; otherwise one short, so it never sits sodden
         target =
-            if (currentSeason s).id == "summer" || place == Greenhouse then
+            if (currentSeason s).id == "summer" then
                 cap
 
             else
@@ -1093,7 +1100,7 @@ tend s ctx i plant place p ps =
                       )
 
             points =
-                clamp 0 (Plants.pointCap place plant) (ps.points + growth)
+                clamp 0 (Plants.pointCap place plant) (Plants.byCalendar s.week plant (ps.points + growth))
 
             weeds =
                 ps.weeds || (bed && ctx.season.growth >= rules.weedMinGrowth && needRoll 0 < rules.weedChance)

@@ -16,6 +16,7 @@ json =
       "blightProne": false,
       "frostProof": true,
       "rotProof": true,
+      "readyBy": 36,
       "sowSeasons": [
         "late_autumn"
       ],
@@ -41,6 +42,8 @@ json =
       "blightProne": false,
       "frostProof": true,
       "rotProof": true,
+      "matureBy": 22,
+      "readyBy": 24,
       "sowSeasons": [
         "late_autumn"
       ],
@@ -71,9 +74,9 @@ json =
       ],
       "stageWeeks": [
         2,
-        3,
-        5,
-        5
+        2,
+        4,
+        3
       ],
       "waterNeed": 1,
       "harvestMeter": 3,
@@ -97,9 +100,9 @@ json =
       ],
       "stageWeeks": [
         3,
-        5,
-        10,
-        10
+        4,
+        8,
+        7
       ],
       "waterNeed": 1,
       "harvestMeter": 3,
@@ -118,15 +121,14 @@ json =
       "frostProof": false,
       "rotProof": false,
       "sowSeasons": [
-        "winter",
         "early_spring",
         "main_sowing"
       ],
       "stageWeeks": [
         3,
-        5,
-        9,
-        10
+        4,
+        7,
+        7
       ],
       "waterNeed": 2,
       "harvestMeter": 4,
@@ -175,9 +177,9 @@ json =
       ],
       "stageWeeks": [
         2,
+        2,
         3,
-        5,
-        5
+        3
       ],
       "waterNeed": 2,
       "harvestMeter": 2,
@@ -227,7 +229,7 @@ json =
         2,
         3,
         4,
-        3
+        2
       ],
       "waterNeed": 1,
       "harvestMeter": 2,
@@ -330,9 +332,9 @@ json =
       ],
       "stageWeeks": [
         2,
-        4,
-        7,
-        7
+        3,
+        5,
+        5
       ],
       "waterNeed": 2,
       "harvestMeter": 3,
@@ -530,7 +532,7 @@ json =
     "greenhouseGrowthBonus": 0.3,
     "greenhouseMinGrowth": 0.6,
     "greenhouseMaxGrowth": 1.2,
-    "greenhouseMaxWater": 3,
+    "greenhouseMaxWater": 4,
     "greenhouseDrop": 1,
     "windowsillGrowth": 0.7,
     "windowsillDrop": 1,

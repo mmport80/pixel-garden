@@ -1,4 +1,4 @@
-module Sim.Plants exposing (pointCap, stage, totalPoints, weeklyGrowth)
+module Sim.Plants exposing (byCalendar, pointCap, stage, totalPoints, weeklyGrowth)
 
 import Content exposing (Plant, Rules, Season)
 import Sim.Garden exposing (Place(..))
@@ -34,6 +34,26 @@ stage plant points =
 
         _ ->
             Seed
+
+
+{-| A bulb's points in week w: raised to Mature from its matureBy week and to
+Ready from its readyBy week, so tulips flower in April and garlic is up by July.
+-}
+byCalendar : Int -> Plant -> Float -> Float
+byCalendar week plant points =
+    case plant.stageWeeks of
+        [ a, b, c, _ ] ->
+            if Maybe.map ((>=) week) plant.readyBy == Just True then
+                max points (totalPoints plant)
+
+            else if Maybe.map ((>=) week) plant.matureBy == Just True then
+                max points (a + b + c)
+
+            else
+                points
+
+        _ ->
+            points
 
 
 {-| The most points a plant can hold. A windowsill plant stops just short of

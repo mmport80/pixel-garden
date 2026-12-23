@@ -150,19 +150,19 @@ Starting values for `plants.json`, tuned so each crop is ready when an Irish gar
 
 | Plant | Typical sowing | Stage points | Ready around | Tender | Water need | Risks | Harvest meter |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Garlic | Planted 1 Nov (week 1) | 3, 6, 7, 8 | Mid-July (week 37) | No | 1 | None | +3 |
-| Tulips | Planted 1 Nov (week 1) | 2, 2, 3, 2.5 | Mid-April (week 24) | No | 1 | None | +3 on bloom |
-| First early potatoes (Home Guard) | Chitted Feb, planted 17 Mar | 2, 3, 5, 5 | Late June (week 34) | No | 1 | Frost on shoots, blight | +3 |
-| Maincrop potatoes (Rooster) | Planted mid-April | 3, 5, 10, 10 | Mid-September (week 46) | No | 1 | Blight | +3 |
-| Tomatoes | Greenhouse, early Feb; out late May | 3, 5, 9, 10 | Early August (week 40) | Yes | 2 | Frost, gale, blight | +4 |
+| Garlic | Planted 1 Nov (week 1) | 3, 6, 7, 8; ready by week 36 | Early July (week 36) | No | 1 | None | +3 |
+| Tulips | Planted 1 Nov (week 1) | 2, 2, 3, 2.5; in bud by week 22, in flower by week 24 | Mid-April (week 24) | No | 1 | None | +3 on bloom |
+| First early potatoes (Home Guard) | Chitted Feb, planted 17 Mar | 2, 2, 4, 3 | Early June (week 32) | No | 1 | Frost on shoots, blight | +3 |
+| Maincrop potatoes (Rooster) | Planted mid-April | 3, 4, 8, 7 | Early September (week 45) | No | 1 | Blight | +3 |
+| Tomatoes | Greenhouse, March; out late May | 3, 4, 7, 7 | Late July (week 38) | Yes | 2 | Frost, gale, blight | +4 |
 | Chillies | Greenhouse, early Feb; stay in | 3, 6, 10, 10 | Mid-August (week 41) | Yes | 2 | Frost; 0.5× outdoors | +5 |
-| Courgettes | Greenhouse, late April; out late May | 2, 3, 5, 5 | Early July (week 36), then every week | Yes | 2 | Frost | +2 per pick |
+| Courgettes | Greenhouse, late April; out late May | 2, 2, 3, 3 | Early July (week 36), then every week | Yes | 2 | Frost | +2 per pick |
 | Peas | Late March outdoors | 2, 3, 3, 3 | Mid-June (week 33) | No | 1 | Frost on seedlings | +2 |
-| Carrots | Mid-April outdoors | 2, 3, 4, 3 | Early July (week 35) | No | 1 | Frost on seedlings | +2 |
+| Carrots | Mid-April outdoors | 2, 3, 4, 2 | Early July (week 36) | No | 1 | Frost on seedlings | +2 |
 | Beetroot | April to June | 2, 3, 3, 3 | 10 to 11 weeks after sowing | No | 1 | Frost on seedlings | +2 |
 | Lettuce | March to August | 1, 2, 2, 2 | About 7 weeks after sowing | No | 2 | Frost on seedlings | +1 per pick |
 | Chard | April to July | 2, 3, 3, 3 | About 10 weeks after sowing | No | 1 | None after Growing | +1 per pick |
-| Sunflowers | Early May outdoors | 2, 4, 7, 7 | Mid-August, in time for the Show | No | 2 | Gale | +3 on bloom |
+| Sunflowers | Early May outdoors | 2, 3, 5, 5 | Mid-August (week 42), in time for the Show | No | 2 | Gale | +3 on bloom |
 | Sweet peas | Greenhouse, early Feb; out in April | 3, 4, 5, 6 | Late June onwards | No | 2 | Frost on seedlings | +2 on bloom, +1 per cut |
 | Marigolds, cosmos, nasturtiums | May | 2, 2, 4, 4 | July onwards | Marigold, nasturtium: yes | 1 | Frost | +2 on bloom, +1 per cut |
 | Cress head | Week 9 on the windowsill | 1, 0, 0, 0 | The week after | No | 1 | None | Story only |
@@ -225,7 +225,7 @@ Each week’s weather is rolled a week ahead from the season’s table and shown
 The greenhouse is the warm, safe place for early sowing and tender crops: 4 slots that never get frost, gales or rain, watered all together with one tap.
 
 - **Growth:** season multiplier + 0.3, with a floor of 0.6 and a cap of 1.2. Chillies grow at full speed here.
-- **Water:** the greenhouse holds one moisture value for all 4 slots. It drops by 1 a week (2 in a sunny summer week), and watering stops at 3, so it never waterlogs.
+- **Water:** the greenhouse holds one moisture value for all 4 slots. It drops by 1 a week (2 in a sunny summer week). Watering fills it to 4 in summer and to 3 otherwise, so a sunny week never leaves a watered tomato thirsty and the cold months never waterlog it. The water job comes up when the soil is low or when the forecast week will dry it below what a plant needs.
 - **Protection:** immune to frost, snow and gales. Blight chance drops to 10%.
 - **Hot weeks:** the roof vent opens on sunny summer weeks as a cue to water.
 

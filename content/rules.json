@@ -8,7 +8,7 @@
   "greenhouseGrowthBonus": 0.3,
   "greenhouseMinGrowth": 0.6,
   "greenhouseMaxGrowth": 1.2,
-  "greenhouseMaxWater": 3,
+  "greenhouseMaxWater": 4,
   "greenhouseDrop": 1,
   "windowsillGrowth": 0.7,
   "windowsillDrop": 1,

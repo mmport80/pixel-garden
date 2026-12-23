@@ -56,6 +56,11 @@ type alias Plant =
 
     -- how it is gathered: "pick" for crops, "cut" or "deadhead" for flowers
     , pick : String
+
+    -- bulbs flower by the calendar, not by care: at least Mature from week matureBy
+    -- and Ready from week readyBy, however the year went
+    , matureBy : Maybe Int
+    , readyBy : Maybe Int
     }
 
 
@@ -422,6 +427,8 @@ plantDecoder =
         |> andMap (fieldOr "slugProne" D.bool False)
         |> andMap (D.oneOf [ D.field "short" D.string, D.field "name" D.string ])
         |> andMap (fieldOr "pick" D.string "pick")
+        |> andMap (D.maybe (D.field "matureBy" D.int))
+        |> andMap (D.maybe (D.field "readyBy" D.int))
 
 
 fourStages : List Float -> Decoder (List Float)
