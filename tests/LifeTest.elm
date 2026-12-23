@@ -32,7 +32,7 @@ suite =
                             content
 
                         rewarding =
-                            { c | story = [ { week = 2, caption = "Rewarded", meter = 2, lines = [] } ] }
+                            { c | story = [ { week = 2, caption = "Rewarded", meter = 2, lines = [], cue = "" } ] }
 
                         start =
                             fresh 2 |> (\st -> { st | content = rewarding })

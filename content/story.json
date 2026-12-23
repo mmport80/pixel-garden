@@ -10,13 +10,13 @@
       ["You", "Circling next year's seeds by the window. The sweet peas are coming back."] ] },
   { "week": 8, "caption": "Christmas", "meter": 2, "lines": [
       ["You", "Holly wreath on the back door. The robin has taken the spade handle."] ] },
-  { "week": 9, "caption": "T turns six", "meter": 2, "lines": [
+  { "week": 9, "caption": "T turns six", "meter": 2, "cue": "birthday", "lines": [
       ["T", "I'm six! Can I sow the cress? Can I give it a face?"],
       ["You", "Eggshell on the windowsill, and the kale is for the birthday dinner."] ] },
   { "week": 10, "caption": "Cress hair", "meter": 2, "lines": [
       ["T", "Mum, look! My egg on the windowsill's grown cress hair!"],
       ["T", "He's called Gerald."] ] },
-  { "week": 12, "caption": "E's birthday", "meter": 2, "lines": [
+  { "week": 12, "caption": "E's birthday", "meter": 2, "cue": "birthday", "lines": [
       ["E", "Cake and coffee on the bench, and a bird feeder. Blue tits!"] ] },
   { "week": 15, "caption": "Chitting", "meter": 2, "lines": [
       ["You", "Seed potatoes in egg boxes. Tomatoes and chillies into the greenhouse."] ] },
@@ -39,7 +39,7 @@
       ["You", "The garlic I planted in November, plaited and hung in the shed."] ] },
   { "week": 39, "caption": "Blight warning", "meter": 2, "lines": [
       ["Radio", "A blight warning for the midlands: damp, mild weather ahead."] ] },
-  { "week": 43, "caption": "Garden Show", "meter": 2, "lines": [
+  { "week": 43, "caption": "Garden Show", "meter": 2, "cue": "show", "lines": [
       ["You", "Entry in, and the judges are coming round."] ] },
   { "week": 51, "caption": "Sister's birthday", "meter": 0, "lines": [] }
 ]

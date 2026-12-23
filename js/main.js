@@ -12,6 +12,7 @@ import hints from '../content/hints.json'
 import show from '../content/show.json'
 import requests from '../content/requests.json'
 import { load, save, requestPersistence } from './save.js'
+import { handle as playAudio, soundOn } from './audio.js'
 
 // The spec wants a true 180 x 320 backing canvas that CSS scales by a whole
 // number with nearest-neighbour. elm-canvas multiplies its backing store by
@@ -35,10 +36,12 @@ async function boot() {
       height: window.innerHeight,
       dpr: realDpr,
       dev,
+      soundOn: soundOn(),
     },
   })
 
   app.ports.saveGame.subscribe(save)
+  app.ports.audio.subscribe(playAudio)
   app.ports.vibrate.subscribe((ms) => {
     if (navigator.vibrate) navigator.vibrate(ms)
   })

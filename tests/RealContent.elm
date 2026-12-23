@@ -469,7 +469,8 @@ json =
       "ticksPerWeek": 400,
       "growth": 0.4,
       "indoorDrying": false,
-      "daylight": 3
+      "daylight": 3,
+      "music": "autumn"
     },
     {
       "id": "winter",
@@ -479,7 +480,8 @@ json =
       "ticksPerWeek": 150,
       "growth": 0.25,
       "indoorDrying": false,
-      "daylight": 2
+      "daylight": 2,
+      "music": "winter"
     },
     {
       "id": "early_spring",
@@ -489,7 +491,8 @@ json =
       "ticksPerWeek": 700,
       "growth": 0.6,
       "indoorDrying": true,
-      "daylight": 4
+      "daylight": 4,
+      "music": "spring"
     },
     {
       "id": "main_sowing",
@@ -499,7 +502,8 @@ json =
       "ticksPerWeek": 1000,
       "growth": 1,
       "indoorDrying": true,
-      "daylight": 6
+      "daylight": 6,
+      "music": "spring"
     },
     {
       "id": "summer",
@@ -509,7 +513,8 @@ json =
       "ticksPerWeek": 1000,
       "growth": 1.2,
       "indoorDrying": true,
-      "daylight": 7
+      "daylight": 7,
+      "music": "summer"
     },
     {
       "id": "autumn",
@@ -519,7 +524,8 @@ json =
       "ticksPerWeek": 800,
       "growth": 0.8,
       "indoorDrying": true,
-      "daylight": 5
+      "daylight": 5,
+      "music": "autumn"
     }
   ],
   "meter": {
@@ -730,6 +736,7 @@ json =
       "week": 9,
       "caption": "T turns six",
       "meter": 2,
+      "cue": "birthday",
       "lines": [
         [
           "T",
@@ -760,6 +767,7 @@ json =
       "week": 12,
       "caption": "E's birthday",
       "meter": 2,
+      "cue": "birthday",
       "lines": [
         [
           "E",
@@ -885,6 +893,7 @@ json =
       "week": 43,
       "caption": "Garden Show",
       "meter": 2,
+      "cue": "show",
       "lines": [
         [
           "You",

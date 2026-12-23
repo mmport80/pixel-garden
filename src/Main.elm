@@ -24,6 +24,7 @@ import Sim.Plants as Plants
 import Ui.Actors as Actors exposing (Actors)
 import Ui.Fx as Fx
 import Ui.Layout as Layout
+import Ui.Sound as Sound
 
 
 main : Program D.Value Model Msg
@@ -95,6 +96,12 @@ type alias Game =
 
     -- milliseconds since the year ended, for the birthday confetti and the card
     , endMs : Float
+
+    -- sound: the switch, and what was last asked of the player so it changes only when needed
+    , soundOn : Bool
+    , track : String
+    , ambience : ( Float, Float )
+    , robinAt : Int
     }
 
 
@@ -223,6 +230,10 @@ init value =
                     , basketMs = 0
                     , clock = 0
                     , endMs = 0
+                    , soundOn = D.decodeValue (D.field "soundOn" D.bool) value |> Result.withDefault True
+                    , track = ""
+                    , ambience = ( 0, 0 )
+                    , robinAt = 0
                     }
                 )
             , Cmd.none
@@ -242,6 +253,7 @@ type Msg
     | HintPressed
     | NewYear
     | KeepPotteringPressed
+    | ToggleSound
     | OpenMenu
     | CloseMenu
     | ShowPanel Panel
@@ -321,13 +333,16 @@ updateGame msg game =
             runActions [ KeepPottering ] game
 
         OpenMenu ->
-            ( { game | menu = Just homeMenu, picker = Nothing }, Cmd.none )
+            ( { game | menu = Just homeMenu, picker = Nothing }, Sound.sfx "tick" )
 
         CloseMenu ->
-            ( { game | menu = Nothing }, Cmd.none )
+            ( { game | menu = Nothing }, Sound.sfx "tick" )
 
         ShowPanel panel ->
-            ( { game | menu = Maybe.map (\m -> { m | panel = panel, note = "" }) game.menu }, Cmd.none )
+            ( { game | menu = Maybe.map (\m -> { m | panel = panel, note = "" }) game.menu }, Sound.sfx "tick" )
+
+        ToggleSound ->
+            ( { game | soundOn = not game.soundOn }, Cmd.batch [ Sound.enabled (not game.soundOn), Sound.sfx "tick" ] )
 
         ImportTextChanged text ->
             ( { game | menu = Maybe.map (\m -> { m | importText = text }) game.menu }, Cmd.none )
@@ -362,11 +377,11 @@ updateGame msg game =
 
         VisibilityChanged Events.Hidden ->
             ( { game | hidden = True, accumulator = 0 }
-            , Ports.saveGame (Save.encode game.state)
+            , Cmd.batch [ Ports.saveGame (Save.encode game.state), Sound.suspended True ]
             )
 
         VisibilityChanged Events.Visible ->
-            ( { game | hidden = False }, Cmd.none )
+            ( { game | hidden = False }, Sound.suspended False )
 
         KeyDown key ->
             case key of
@@ -598,11 +613,13 @@ frame dt game =
                         game.clock + dt
             }
     in
-    if game.paused || game.hidden || game.menu /= Nothing || game.state.finished then
+    (if game.paused || game.hidden || game.menu /= Nothing || game.state.finished then
         ( base, Cmd.none )
 
-    else
+     else
         base |> nightStep dt |> andThen (work dt)
+    )
+        |> andThen audioSync
 
 
 andThen : (Game -> ( Game, Cmd Msg )) -> ( Game, Cmd Msg ) -> ( Game, Cmd Msg )
@@ -702,7 +719,7 @@ work dt game =
                         else
                             game.basketMs
                   }
-                , Cmd.none
+                , Sound.sfx (jobSound q.job)
                 )
 
             else
@@ -1312,13 +1329,179 @@ shouldSave e =
 
 
 eventCmd : Game -> GameEvent -> Maybe (Cmd Msg)
-eventCmd _ e =
+eventCmd game e =
     case e of
         CropHarvested _ _ _ ->
             Just (Ports.vibrate 10)
 
         _ ->
+            eventSound game.state e
+
+
+{-| The sound C makes doing a job, as she kneels to it. -}
+jobSound : Job -> String
+jobSound job =
+    case job of
+        HarvestJob ->
+            "harvest"
+
+        ClearJob ->
+            "dig"
+
+        SlugJob ->
+            "slug"
+
+        WeedJob ->
+            "weed"
+
+        TendJob _ ->
+            "tend"
+
+        CoverJob ->
+            "cover"
+
+        UncoverJob ->
+            "cover"
+
+        WaterJob ->
+            "water"
+
+        SowJob ->
+            "sow"
+
+
+{-| Sounds for what happens in the garden; job sounds play as C kneels (jobSound). -}
+eventSound : GameState -> GameEvent -> Maybe (Cmd Msg)
+eventSound s e =
+    case e of
+        PlantSprouted _ _ ->
+            Just (Sound.sfx "sprout")
+
+        PlantDrooped _ _ ->
+            Just (Sound.sfx "droop")
+
+        PlantDied _ _ State.Frosted ->
+            Just (Sound.sfx "frost")
+
+        PlantDied _ _ _ ->
+            Just (Sound.sfx "thud")
+
+        PlantFlattened _ _ ->
+            Just (Sound.sfx "thud")
+
+        NotReadyYet _ _ _ ->
+            Just (Sound.sfx "nope")
+
+        NothingToPick _ ->
+            Just (Sound.sfx "nope")
+
+        NothingToDo _ ->
+            Just (Sound.sfx "nope")
+
+        NoDaylight ->
+            Just (Sound.sfx "nope")
+
+        RequestMet _ ->
+            Just (Sound.sfx "cheer")
+
+        PresentGiven _ ->
+            Just (Sound.sfx "cheer")
+
+        CameoVisited name _ ->
+            case cameoId s name of
+                Just "cat" ->
+                    Just (Sound.sfx "meow")
+
+                Just "neighbour" ->
+                    Just (Sound.sfx "hup")
+
+                _ ->
+                    Nothing
+
+        BeatPlayed week ->
+            s.content.story
+                |> List.filter (\b -> b.week == week && b.cue /= "")
+                |> List.head
+                |> Maybe.map (.cue >> Sound.cue)
+
+        _ ->
             Nothing
+
+
+{-| Keep the player in step with the game: the track for where she is in the year,
+rain or wind for the week's weather, and the robin singing now and then by day.
+-}
+audioSync : Game -> ( Game, Cmd Msg )
+audioSync game =
+    let
+        s =
+            game.state
+
+        track =
+            if s.finished then
+                "party"
+
+            else if game.menu /= Nothing && isNewGarden game then
+                "title"
+
+            else
+                (Step.currentSeason s).music
+
+        ambience =
+            if s.finished || game.menu /= Nothing then
+                ( 0, 0 )
+
+            else
+                case s.weather of
+                    Weather.HeavyRain ->
+                        ( 0.9, 0.15 )
+
+                    Weather.Drizzle ->
+                        ( 0.45, 0 )
+
+                    Weather.Gale ->
+                        ( 0.1, 1 )
+
+                    Weather.Snow ->
+                        ( 0, 0.3 )
+
+                    _ ->
+                        ( 0, 0 )
+
+        robin =
+            floor (game.clock / 17000)
+
+        sings =
+            robin /= game.robinAt && game.night == Nothing && game.menu == Nothing && s.weather /= Weather.HeavyRain && s.weather /= Weather.Gale
+    in
+    ( { game | track = track, ambience = ambience, robinAt = robin }
+    , Cmd.batch
+        ((if track /= game.track then
+            [ Sound.music track ]
+
+          else
+            []
+         )
+            ++ (if ambience /= game.ambience then
+                    [ Sound.ambience ambience ]
+
+                else
+                    []
+               )
+            ++ (if sings then
+                    [ Sound.sfx "robin" ]
+
+                else
+                    []
+               )
+        )
+    )
+
+
+{-| Nothing planted and no time passed: a garden that hasn't started yet. -}
+isNewGarden : Game -> Bool
+isNewGarden game =
+    game.state.tick == 0 && List.all ((==) Empty) game.state.slots
 
 
 signed : Int -> String
@@ -1735,6 +1918,21 @@ endingCard scale game =
         ]
 
 
+{-| A small underlined text button for the less-used menu choices. -}
+quietLink : String -> Msg -> String -> Html Msg
+quietLink fontSize msg label =
+    Html.button
+        [ style "background" "none"
+        , style "border" "none"
+        , style "color" "#c8d8c0"
+        , style "text-decoration" "underline"
+        , style "font" ("normal " ++ fontSize ++ " monospace")
+        , style "padding" "0.5em"
+        , Html.Events.onClick msg
+        ]
+        [ text label ]
+
+
 {-| The button that opens the menu, on the left of the patio.
 -}
 menuButton : Float -> Game -> List (Html Msg)
@@ -1793,9 +1991,8 @@ menuScreen scale game =
                 )
                 []
 
-        -- nothing planted and no time passed: a garden that hasn't started yet
         isNew =
-            game.state.tick == 0 && List.all ((==) Empty) game.state.slots
+            isNewGarden game
     in
     case game.menu of
         Nothing ->
@@ -1825,15 +2022,15 @@ menuScreen scale game =
                                     [ button CloseMenu "Carry on", button (ShowPanel ConfirmNew) "New game" ]
                                )
                             ++ [ div [ style "height" (size 40) ] []
-                               , Html.button
-                                    [ style "background" "none"
-                                    , style "border" "none"
-                                    , style "color" "#c8d8c0"
-                                    , style "text-decoration" "underline"
-                                    , style "font" ("normal " ++ size 6 ++ " monospace")
-                                    , Html.Events.onClick (ShowPanel Phones)
-                                    ]
-                                    [ text "Moving to a new phone?" ]
+                               , quietLink (size 6) ToggleSound
+                                    (if game.soundOn then
+                                        "Sound: on"
+
+                                     else
+                                        "Sound: off"
+                                    )
+                               , div [] []
+                               , quietLink (size 6) (ShowPanel Phones) "Moving to a new phone?"
                                ]
 
                     ConfirmNew ->

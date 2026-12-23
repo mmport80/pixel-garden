@@ -80,6 +80,9 @@ type alias Season =
 
     -- jobs she can do in a week (docs/04-core-loop.md)
     , daylight : Int
+
+    -- the music track for the season, a name in js/songs.js
+    , music : String
     }
 
 
@@ -169,6 +172,9 @@ type alias Beat =
     , caption : String
     , meter : Int
     , lines : List ( String, String )
+
+    -- a tune played over the music when the beat plays, such as the birthday song
+    , cue : String
     }
 
 
@@ -335,6 +341,7 @@ beatDecoder =
         |> andMap (D.field "caption" D.string)
         |> andMap (D.field "meter" D.int)
         |> andMap (D.field "lines" (D.list (D.map2 Tuple.pair (D.index 0 D.string) (D.index 1 D.string))))
+        |> andMap (fieldOr "cue" D.string "")
 
 
 cameoDecoder : Decoder Cameo
@@ -456,6 +463,7 @@ seasonDecoder =
         |> andMap (D.field "growth" D.float)
         |> andMap (D.oneOf [ D.field "indoorDrying" D.bool, D.succeed True ])
         |> andMap (D.oneOf [ D.field "daylight" D.int, D.succeed 5 ])
+        |> andMap (fieldOr "music" D.string "")
 
 
 weightsDecoder : Decoder Weights
