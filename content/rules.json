@@ -29,6 +29,7 @@
   "blightChance": 0.4,
   "greenhouseBlightChance": 0.1,
   "weedChance": 0.2,
+  "emptyWeedChance": 0.25,
   "weedMinGrowth": 0.6,
   "weedGrowth": 0.5,
   "slugChance": 0.35,

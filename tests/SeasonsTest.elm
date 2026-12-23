@@ -9,6 +9,7 @@ import Expect
 import Json.Decode as D
 import RealContent
 import Sim.Plants as Plants
+import Sim.Save as Save
 import Sim.State as State exposing (..)
 import Sim.Step as Step
 import Sim.Weather exposing (Weather(..))
@@ -91,4 +92,33 @@ suite =
                     |> (\s -> { s | forecast = Sunny, places = List.indexedMap (\j p -> if j == 5 then { p | moisture = 3 } else p) s.places })
                     |> (\s -> Step.nextJob s 15)
                     |> Expect.equal (Just WaterJob)
+        , test "bare bed soil grows weeds in the growing season, not in winter" <|
+            \_ ->
+                let
+                    always s =
+                        let
+                            c =
+                                s.content
+
+                            r =
+                                c.rules
+                        in
+                        { s | content = { c | rules = { r | emptyWeedChance = 1 } } }
+
+                    firstSlot week =
+                        State.new real 1 week |> always |> endWeek |> Tuple.first |> .slots |> List.head
+                in
+                Expect.equal ( firstSlot 25, firstSlot 10 ) ( Just Weedy, Just Empty )
+        , test "pulling weeds from a bare spot leaves it ready to sow, and it saves" <|
+            \_ ->
+                let
+                    weedy =
+                        State.new real 1 25 |> (\s -> { s | slots = List.indexedMap (\j sl -> if j == 0 then Weedy else sl) s.slots })
+                in
+                Expect.all
+                    [ \s -> Step.nextJob s 0 |> Expect.equal (Just WeedJob)
+                    , \s -> Step.apply (Tend 0) s |> Tuple.first |> .slots |> List.head |> Expect.equal (Just Empty)
+                    , \s -> Save.decode s.content (Save.encode s) |> Result.map (.slots >> List.head) |> Expect.equal (Ok (Just Weedy))
+                    ]
+                    weedy
         ]

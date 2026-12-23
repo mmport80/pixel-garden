@@ -467,6 +467,9 @@ harvestChores s =
 
                     Empty ->
                         Nothing
+
+                    Weedy ->
+                        Just [ Tend i ]
             )
 
 

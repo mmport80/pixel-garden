@@ -1325,6 +1325,9 @@ eventText s e =
         PlantDrooped _ id ->
             Just ("The " ++ String.toLower (plantName s id) ++ " are wilting")
 
+        Weeded _ "" ->
+            Just "Weeds pulled, onto the compost"
+
         Weeded _ id ->
             Just ("Weeds out of the " ++ String.toLower (plantName s id) ++ ", onto the compost")
 

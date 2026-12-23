@@ -254,6 +254,9 @@ nextJob s i =
         Just Empty ->
             Just SowJob
 
+        Just Weedy ->
+            Just WeedJob
+
         Just (Occupied ps) ->
             case Content.plantById ps.plant s.content of
                 Nothing ->
@@ -364,7 +367,11 @@ helpfulHint s =
                     "job-slugs"
 
                 WeedJob ->
-                    "job-weeds"
+                    if slotAt i s == Just Weedy then
+                        "job-weeds-empty"
+
+                    else
+                        "job-weeds"
 
                 WaterJob ->
                     "job-water"
@@ -437,6 +444,9 @@ doTend i job s =
 
         ( WeedJob, Just (Occupied ps) ) ->
             award m.weeded ( setSlot i (Occupied { ps | weeds = False }) s, [ Weeded i ps.plant ] )
+
+        ( WeedJob, Just Weedy ) ->
+            award m.weeded ( setSlot i Empty s, [ Weeded i "" ] )
 
         ( TendJob _, Just (Occupied ps) ) ->
             doJob i ps s
@@ -931,6 +941,26 @@ growSlot s ctx ( i, slot ) ( slots, events, deltas ) =
                             growPlant s ctx i plant ps
                     in
                     ( newSlot :: slots, events ++ evs, deltas ++ delta )
+
+        -- bare soil in a bed grows weeds once things are growing
+        Empty ->
+            let
+                bed =
+                    case Garden.placeOf i of
+                        Bed _ ->
+                            True
+
+                        _ ->
+                            False
+
+                roll =
+                    Array.get (i * 2) ctx.needRolls |> Maybe.withDefault 1
+            in
+            if bed && ctx.season.growth >= s.content.rules.weedMinGrowth && roll < s.content.rules.emptyWeedChance then
+                ( Weedy :: slots, events, deltas )
+
+            else
+                ( slot :: slots, events, deltas )
 
         _ ->
             ( slot :: slots, events, deltas )

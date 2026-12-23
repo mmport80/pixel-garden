@@ -56,6 +56,8 @@ type Slot
     = Empty
     | Occupied PlantState
     | Dead String
+      -- an empty bed spot gone to weeds in the growing season: pull them before sowing
+    | Weedy
 
 
 {-| One bed, the greenhouse or the windowsill.

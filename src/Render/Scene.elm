@@ -917,6 +917,12 @@ slotView sprites clock s i slot =
                 Empty ->
                     []
 
+                -- weeds come up in the middle of a bare spot
+                Weedy ->
+                    Sprites.pest 1 sprites
+                        |> Maybe.map (\t -> [ texture [] ( x + toFloat r.w / 2 - 8, y + toFloat r.h / 2 - 9 ) t ])
+                        |> Maybe.withDefault [ shapes [ fill (Color.rgb255 0x5A 0x9A 0x3A) ] [ rect ( x + toFloat r.w / 2 - 3, y + toFloat r.h / 2 - 2 ) 6 4 ] ]
+
                 Dead id ->
                     case rowOf id |> Maybe.andThen (\row -> plantAt row 6) of
                         Just husk ->

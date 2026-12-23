@@ -321,6 +321,9 @@ encodeSlot slot =
         Empty ->
             E.object [ ( "kind", E.string "empty" ) ]
 
+        Weedy ->
+            E.object [ ( "kind", E.string "weeds" ) ]
+
         Dead id ->
             E.object [ ( "kind", E.string "dead" ), ( "plant", E.string id ) ]
 
@@ -365,6 +368,9 @@ slotDecoder =
                 case kind of
                     "empty" ->
                         D.succeed Empty
+
+                    "weeds" ->
+                        D.succeed Weedy
 
                     "dead" ->
                         D.map Dead (D.field "plant" D.string)

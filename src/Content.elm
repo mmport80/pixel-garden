@@ -154,6 +154,7 @@ type alias Rules =
 
     -- small needs between sowing and harvest (docs/04-core-loop.md)
     , weedChance : Float
+    , emptyWeedChance : Float
     , weedMinGrowth : Float
     , weedGrowth : Float
     , slugChance : Float
@@ -527,6 +528,7 @@ rulesDecoder =
         |> andMap (D.field "blightChance" D.float)
         |> andMap (D.field "greenhouseBlightChance" D.float)
         |> andMap (fieldOr "weedChance" D.float 0)
+        |> andMap (fieldOr "emptyWeedChance" D.float 0)
         |> andMap (fieldOr "weedMinGrowth" D.float 0.6)
         |> andMap (fieldOr "weedGrowth" D.float 0.5)
         |> andMap (fieldOr "slugChance" D.float 0)

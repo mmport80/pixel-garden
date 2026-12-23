@@ -9,6 +9,7 @@
   { "id": "job-deadhead", "priority": "job", "text": "The {crop} are going over. Tap the bed and C will deadhead them." },
   { "id": "job-cover", "priority": "job", "text": "Cold on the way for the {crop}. Tap the bed to throw a fleece over." },
   { "id": "job-slugs", "priority": "job", "text": "Slugs on the {crop}! Tap the bed and C will pick them off." },
+  { "id": "job-weeds-empty", "priority": "job", "text": "Weeds coming up in an empty spot. Tap it and C will pull them, then you can sow." },
   { "id": "job-weeds", "priority": "job", "text": "Weeds in among the {crop}. Tap the bed to pull them." },
   { "id": "job-water", "priority": "job", "text": "The soil under the {crop} is drying out. Tap the bed to water." },
   { "id": "job-tend", "priority": "job", "text": "The {crop} could do with a bit of tending. Tap the bed." },

@@ -566,6 +566,7 @@ json =
     "blightChance": 0.4,
     "greenhouseBlightChance": 0.1,
     "weedChance": 0.2,
+    "emptyWeedChance": 0.25,
     "weedMinGrowth": 0.6,
     "weedGrowth": 0.5,
     "slugChance": 0.35,
@@ -994,6 +995,11 @@ json =
       "id": "job-slugs",
       "priority": "job",
       "text": "Slugs on the {crop}! Tap the bed and C will pick them off."
+    },
+    {
+      "id": "job-weeds-empty",
+      "priority": "job",
+      "text": "Weeds coming up in an empty spot. Tap it and C will pull them, then you can sow."
     },
     {
       "id": "job-weeds",
