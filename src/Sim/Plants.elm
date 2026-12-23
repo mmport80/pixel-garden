@@ -1,4 +1,4 @@
-module Sim.Plants exposing (byCalendar, pointCap, stage, totalPoints, weeklyGrowth)
+module Sim.Plants exposing (byCalendar, keeps, pointCap, stage, totalPoints, weeklyGrowth)
 
 import Content exposing (Plant, Rules, Season)
 import Sim.Garden exposing (Place(..))
@@ -34,6 +34,12 @@ stage plant points =
 
         _ ->
             Seed
+
+
+{-| How many weeks a ripe crop keeps: carrots in the ground for weeks, peas barely one. -}
+keeps : Rules -> Plant -> Int
+keeps rules plant =
+    Maybe.withDefault rules.goneOverWeeks plant.keepsWeeks
 
 
 {-| A bulb's points in week w: raised to Mature from its matureBy week and to

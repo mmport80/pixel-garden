@@ -344,7 +344,7 @@ conditionMet id s =
             List.any (\ps -> ps.drooped) (occupiedPlants s)
 
         "over" ->
-            List.any (\ps -> readyFor 2 s ps) (occupiedPlants s)
+            List.any (lastRipeWeek s) (occupiedPlants s)
 
         _ ->
             False
@@ -409,15 +409,15 @@ placeAt place s =
         |> Maybe.withDefault { moisture = 0, covered = False, soggyWeeks = 0, coveredSunnyWeeks = 0 }
 
 
-readyFor : Int -> GameState -> PlantState -> Bool
-readyFor weeks s ps =
+{-| A ripe crop with one week left before it goes over. -}
+lastRipeWeek : GameState -> PlantState -> Bool
+lastRipeWeek s ps =
     case Content.plantById ps.plant s.content of
         Just plant ->
-            Plants.stage plant ps.points == Ready && ps.readyWeeks >= weeks
+            Plants.stage plant ps.points == Ready && not plant.neverOver && ps.readyWeeks >= Plants.keeps s.content.rules plant - 1
 
         Nothing ->
             False
-
 
 
 -- THE GARDEN SHOW

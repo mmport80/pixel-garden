@@ -31,6 +31,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 4,
       "colour": "#E8E0C8"
     },
     {
@@ -58,6 +59,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 3,
       "colour": "#E05A8A"
     },
     {
@@ -83,6 +85,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 6,
       "colour": "#D8B060",
       "job": "earth_up"
     },
@@ -109,6 +112,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 8,
       "colour": "#B88A50",
       "job": "earth_up"
     },
@@ -135,6 +139,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 3,
       "colour": "#D84A3A",
       "job": "tie_in"
     },
@@ -161,6 +166,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 6,
       "colour": "#C83A2A"
     },
     {
@@ -186,6 +192,7 @@ json =
       "regrowPicks": 99,
       "regrowPoints": 1,
       "neverOver": false,
+      "keepsWeeks": 2,
       "colour": "#3F6A3A",
       "slugProne": true
     },
@@ -212,6 +219,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 2,
       "colour": "#7ACB4A"
     },
     {
@@ -236,6 +244,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 8,
       "colour": "#E88A2A",
       "job": "thin_out"
     },
@@ -261,6 +270,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 5,
       "colour": "#9A2A4A",
       "job": "thin_out",
       "slugProne": true
@@ -289,6 +299,7 @@ json =
       "regrowPicks": 2,
       "regrowPoints": 2,
       "neverOver": false,
+      "keepsWeeks": 2,
       "colour": "#8AD06A",
       "slugProne": true
     },
@@ -315,6 +326,7 @@ json =
       "regrowPicks": 3,
       "regrowPoints": 3,
       "neverOver": false,
+      "keepsWeeks": 6,
       "colour": "#E0507A",
       "slugProne": true
     },
@@ -341,6 +353,7 @@ json =
       "regrowPicks": 0,
       "regrowPoints": 0,
       "neverOver": false,
+      "keepsWeeks": 4,
       "colour": "#F2C230",
       "job": "tie_in"
     },

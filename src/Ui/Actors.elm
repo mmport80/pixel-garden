@@ -13,7 +13,7 @@ module Ui.Actors exposing
 has already done the action by the time she walks over to it, and nothing here
 changes the game.
 
-C walks from the patio up the gravel path to the slot that was tapped, kneels to
+C walks from the middle of the gravel path to the slot that was tapped, kneels to
 it, waits a moment and walks home. T does a little run on the grass when he visits.
 E stands on the patio with his coffee.
 
@@ -63,9 +63,20 @@ pathX =
 
 actor : Float -> Float -> Actor
 actor x speed =
+    actorAt ( x, patioFeet ) speed
+
+
+{-| C waits on the gravel path halfway up the beds, so every job is a short walk. -}
+gardenMiddle : ( Float, Float )
+gardenMiddle =
+    ( pathX, 112 )
+
+
+actorAt : ( Float, Float ) -> Float -> Actor
+actorAt ( x, feet ) speed =
     { x = x
-    , feet = patioFeet
-    , home = ( x, patioFeet )
+    , feet = feet
+    , home = ( x, feet )
     , route = []
     , speed = speed
     , walkMs = 0
@@ -77,7 +88,7 @@ actor x speed =
 
 init : Actors
 init =
-    { c = actor 82 110
+    { c = actorAt gardenMiddle 150
     , t = actor 60 95
     , e = actor 104 60
     }

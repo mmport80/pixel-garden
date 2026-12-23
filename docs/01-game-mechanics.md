@@ -134,7 +134,7 @@ Each plant moves through Seed, Sprout, Growing, Mature and Ready by collecting g
 
 **Thirst:** a plant is thirsty when bed moisture is below its water need. It droops and doesn’t grow; still thirsty the next week, it dies.
 
-**Ready and after:** a Ready vegetable waits 3 weeks for harvest, then goes over (dies). Exceptions:
+**Ready and after:** a Ready vegetable waits for harvest as long as it would in a real garden (`keepsWeeks` in plants.json, 3 if unset), then goes over (dies): peas, lettuce and courgettes 2 weeks; tomatoes and tulips 3; garlic and sunflowers 4; beetroot 5; earlies, chard and chillies 6; carrots and maincrop potatoes 8. Exceptions:
 
 - **Leafy greens and herbs** (cut and come again): harvesting drops them back to Mature, and they can be picked 3 times.
 - **Flowers** stay in bloom until the end of the game unless frost takes them. Cutting gives a harvest and drops them to Mature; they re-bloom after 2 points.
@@ -295,7 +295,7 @@ Outside the story beats, cameos are rolled each week and bring the hints, so adv
 | Urgent | Gale forecast and a tall plant is uncovered and not tied in | “Big wind coming. Throw a fleece over those sunflowers.” |
 | Urgent | Blight mist is showing | “That’s blight weather. Lift what you can.” |
 | High | A plant drooped last week | “Those carrots look parched.” |
-| High | A plant has been Ready for 2 weeks | “Get those peas picked before they go over.” |
+| High | A ripe crop has one week left before it goes over | “Get those peas picked before they go over.” |
 | Normal | A gardener’s job is waiting | “Them spuds want earthing up.” |
 | Flavour | Nothing else | A seasonal line, such as “Grand soft day” or “Great drying out today” |
 

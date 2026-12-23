@@ -1121,7 +1121,7 @@ tend s ctx i plant place p ps =
             grown =
                 { ps | points = points, drooped = False, readyWeeks = readyWeeks, weeds = weeds, slugs = slugs }
         in
-        if readyWeeks >= rules.goneOverWeeks then
+        if readyWeeks >= Plants.keeps rules plant then
             ( Dead ps.plant, [ PlantDied i ps.plant GoneOver ], [ m.plantDied ] )
 
         else if before == Seed && after /= Seed then

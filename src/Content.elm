@@ -61,6 +61,9 @@ type alias Plant =
     -- and Ready from week readyBy, however the year went
     , matureBy : Maybe Int
     , readyBy : Maybe Int
+
+    -- weeks a ripe crop waits to be picked before it goes over; rules.goneOverWeeks if unset
+    , keepsWeeks : Maybe Int
     }
 
 
@@ -429,6 +432,7 @@ plantDecoder =
         |> andMap (fieldOr "pick" D.string "pick")
         |> andMap (D.maybe (D.field "matureBy" D.int))
         |> andMap (D.maybe (D.field "readyBy" D.int))
+        |> andMap (D.maybe (D.field "keepsWeeks" D.int))
 
 
 fourStages : List Float -> Decoder (List Float)
