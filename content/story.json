@@ -14,7 +14,8 @@
       ["T", "I'm six! Can I sow the cress? Can I give it a face?"],
       ["You", "Eggshell on the windowsill, and the kale is for the birthday dinner."] ] },
   { "week": 10, "caption": "Cress hair", "meter": 2, "lines": [
-      ["T", "It's got hair! It's called Gerald."] ] },
+      ["T", "Mum, look! My egg on the windowsill's grown cress hair!"],
+      ["T", "He's called Gerald."] ] },
   { "week": 12, "caption": "E's birthday", "meter": 2, "lines": [
       ["E", "Cake and coffee on the bench, and a bird feeder. Blue tits!"] ] },
   { "week": 15, "caption": "Chitting", "meter": 2, "lines": [

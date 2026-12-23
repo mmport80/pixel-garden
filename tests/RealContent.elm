@@ -732,7 +732,11 @@ json =
       "lines": [
         [
           "T",
-          "It's got hair! It's called Gerald."
+          "Mum, look! My egg on the windowsill's grown cress hair!"
+        ],
+        [
+          "T",
+          "He's called Gerald."
         ]
       ]
     },
