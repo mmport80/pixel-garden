@@ -1241,7 +1241,7 @@ eventDialogue s e =
             []
 
 
-{-| The hint button: the most useful thing to do now, said by the old neighbour
+{-| The hint button: the most useful thing to do now, said by Sean, the old neighbour
 in a toast, so the clock keeps running.
 -}
 hintPressed : Game -> ( Game, Cmd Msg )
@@ -1255,13 +1255,13 @@ hintPressed game =
         ( Just h, _ ) ->
             ( { game
                 | state = { s | hintsSeen = h.id :: s.hintsSeen }
-                , toast = Just { text = "Old neighbour: " ++ h.text, msLeft = 5000 }
+                , toast = Just { text = "Sean: " ++ h.text, msLeft = 5000 }
               }
             , Cmd.none
             )
 
         ( Nothing, Just text ) ->
-            ( { game | toast = Just { text = "Old neighbour: " ++ text, msLeft = 5000 } }, Cmd.none )
+            ( { game | toast = Just { text = "Sean: " ++ text, msLeft = 5000 } }, Cmd.none )
 
         ( Nothing, Nothing ) ->
             ( game, Cmd.none )
@@ -1413,7 +1413,7 @@ eventText s e =
             Just ("Job done on the " ++ String.toLower (plantName s id))
 
         HintGiven text ->
-            Just ("Old neighbour: " ++ text)
+            Just ("Sean: " ++ text)
 
         PresentGiven text ->
             Just text

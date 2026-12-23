@@ -794,7 +794,7 @@ json =
       "meter": 2,
       "lines": [
         [
-          "Neighbour",
+          "Sean",
           "Paddy's Day, spuds in."
         ]
       ]
@@ -838,7 +838,7 @@ json =
       "meter": 2,
       "lines": [
         [
-          "Neighbour",
+          "Sean",
           "That's the last of the frost."
         ],
         [
@@ -935,7 +935,7 @@ json =
     },
     {
       "id": "neighbour",
-      "name": "Old neighbour",
+      "name": "Sean",
       "chance": 15,
       "meter": 1,
       "lines": [

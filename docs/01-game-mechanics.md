@@ -282,7 +282,7 @@ Outside the story beats, cameos are rolled each week and bring the hints, so adv
 | Son | 35% | Jumps in puddles in rain weeks, points at the robin, cheers at harvests, sizes himself against the sunflowers |
 | Husband | 25% | Coffee on the bench in sunny weeks, helps carry the harvest basket |
 | Neighbour’s cat | 20% | Walks the wall, naps on the shed roof, sits in a freshly raked bed |
-| Old neighbour | 15%, or 100% when an urgent hint is due | Pops up over the wall with a line, then ducks down |
+| Sean, the old neighbour | 15%, or 100% when an urgent hint is due | Pops up over the wall with a line, then ducks down |
 
 - The same person never visits two weeks running, and at most two visitors on screen at once.
 - A cameo stays 12 to 18 real seconds. Tapping one plays a wave and a line.

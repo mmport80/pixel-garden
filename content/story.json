@@ -23,7 +23,7 @@
   { "week": 17, "caption": "First bee", "meter": 2, "lines": [
       ["You", "The crocuses are open, and a bumblebee has found them."] ] },
   { "week": 20, "caption": "St Patrick's Day", "meter": 2, "lines": [
-      ["Neighbour", "Paddy's Day, spuds in."] ] },
+      ["Sean", "Paddy's Day, spuds in."] ] },
   { "week": 21, "caption": "Daffodils", "meter": 2, "lines": [
       ["You", "The daffodils along the wall are out."] ] },
   { "week": 24, "caption": "Her tulips", "meter": 2, "lines": [
@@ -31,7 +31,7 @@
   { "week": 27, "caption": "Hardening off", "meter": 2, "lines": [
       ["You", "Seedlings out by day and back in at night, for a week."] ] },
   { "week": 30, "caption": "Last frost", "meter": 2, "lines": [
-      ["Neighbour", "That's the last of the frost."],
+      ["Sean", "That's the last of the frost."],
       ["You", "Tomatoes and courgettes out, and earth up the potatoes."] ] },
   { "week": 34, "caption": "First earlies", "meter": 2, "lines": [
       ["T", "Treasure! Buried treasure!"] ] },

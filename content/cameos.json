@@ -5,6 +5,6 @@
       "Coffee's on the bench.", "Want a hand with the basket?" ] },
   { "id": "cat", "name": "Neighbour's cat", "chance": 20, "meter": 1, "lines": [
       "The cat's on the wall again.", "The cat has napped in the fresh bed." ] },
-  { "id": "neighbour", "name": "Old neighbour", "chance": 15, "meter": 1, "lines": [
+  { "id": "neighbour", "name": "Sean", "chance": 15, "meter": 1, "lines": [
       "Grand soft day for it.", "Great drying out today." ] }
 ]

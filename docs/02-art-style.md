@@ -95,7 +95,7 @@ Recognition comes from two or three strong features per person: hair colour and 
 | Her son, 6 | 12 × 14 | Red hair, half her height (his silhouette feature); bright blue jumper; yellow wellies | Walk, run, jump in puddle (in new wellies from 1 January), point at robin, slug patrol with a torch, wave |
 | Her husband | 16 × 24 | Dark hair, thin-framed glasses, navy jumper; always holding a mug of coffee (his silhouette feature) | Walk, sip coffee (with a 2-frame steam wisp), wave, sit on bench |
 | Neighbour’s cat | 12 × 8 | One distinct coat pattern | Walk, sit, sleep on wall, stretch |
-| Old neighbour | Head and shoulders, 16 × 12 | Pops up over the wall: cap, white eyebrows | Pop up, nod, talk, duck down |
+| Sean, the old neighbour | Head and shoulders, 16 × 12 | Pops up over the wall: cap, white eyebrows | Pop up, nod, talk, duck down |
 
 - Each person gets **seasonal outfits**: a coat and hat in winter, a rain jacket in wet weather, short sleeves in summer.
 - A **portrait** of 32×32 px for each person appears beside their speech bubble.
@@ -240,7 +240,7 @@ The full game needs 15 sprite sheets and one palette file; priority 1 is enough 
 | `plants_flowers.png` | Flowers, bulbs, early bloomers, herbs | 16 × 16 | 2 |
 | `fx_weather.png` | Rain, snow, leaves, sparkles, mist | 1 to 4 px particles | 2 |
 | `char_family.png` | Son, husband, outfits | 12 × 14, 16 × 24 | 2 |
-| `char_extras.png` | Cat, old neighbour, robin, butterflies | Mixed | 3 |
+| `char_extras.png` | Cat, Sean (the old neighbour), robin, butterflies | Mixed | 3 |
 | `decor_presents.png` | Bird table, cake on bench, gnome, pots, water butt | 16 × 16 | 3 |
 | `portraits.png` | One 32 × 32 portrait per character | 32 × 32 | 3 |
 | `title.png` | Logo and ribbon | 160 × 64 | 3 |
