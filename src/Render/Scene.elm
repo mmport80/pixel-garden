@@ -661,7 +661,125 @@ critters sprites clock s =
             else
                 []
     in
-    robin ++ cat
+    robin ++ cat ++ bumblebee clock s
+
+
+
+{-| The first bumblebee (story week 17) on a clump of crocuses on the lawn, which
+flower weeks 16 to 20. On sunny weeks after that, until mid-September, a bee
+works whatever flowers are out, or the lawn if none are.
+-}
+bumblebee : Float -> GameState -> List Renderable
+bumblebee clock s =
+    let
+        crocusWeeks =
+            s.week >= 16 && s.week <= 20
+
+        flowering i slot =
+            case slot of
+                Occupied ps ->
+                    case Content.plantById ps.plant s.content of
+                        Just plant ->
+                            if plant.pick /= "pick" && (Plants.stage plant ps.points == Mature || Plants.stage plant ps.points == Ready) then
+                                let
+                                    r =
+                                        Layout.slotRect i
+                                in
+                                Just ( toFloat r.x + toFloat r.w / 2, toFloat r.y + toFloat r.h / 2 )
+
+                            else
+                                Nothing
+
+                        Nothing ->
+                            Nothing
+
+                _ ->
+                    Nothing
+
+        flowers =
+            List.indexedMap flowering s.slots |> List.filterMap identity
+
+        -- it moves to another flower every few seconds
+        visit =
+            floor (clock / 5200)
+
+        home =
+            if crocusWeeks then
+                Just ( 32, 213 )
+
+            else if s.week > 17 && s.week <= 46 && s.weather == Sunny then
+                List.drop (modBy (max 1 (List.length flowers)) visit) flowers
+                    |> List.head
+                    |> Maybe.withDefault ( 45, 205 )
+                    |> Just
+
+            else
+                Nothing
+
+        -- each crocus: a goblet of petals with a paler tip, a gold heart, a stem and leaves
+        crocus ( cx, petal ) =
+            let
+                p colour cells =
+                    shapes [ fill colour ] (List.map (\( a, b ) -> rect ( cx + a, 213 + b ) 1 1) cells)
+            in
+            [ p (Color.rgb255 0x4E 0x8E 0x3A) [ ( 1, 4 ), ( 1, 5 ), ( 1, 6 ), ( 0, 5 ), ( 0, 6 ), ( 2, 6 ), ( 3, 5 ) ]
+            , p petal [ ( 0, 1 ), ( 2, 1 ), ( 0, 2 ), ( 1, 2 ), ( 2, 2 ), ( 1, 3 ) ]
+            , p (Color.rgb255 0xF8 0xF2 0xFF) [ ( 0, 0 ), ( 2, 0 ) ]
+            , p (Color.rgb255 0xF2 0xB8 0x30) [ ( 1, 1 ) ]
+            ]
+
+        purple =
+            Color.rgb255 0x9A 0x5C 0xD8
+
+        crocuses =
+            if crocusWeeks then
+                List.concatMap crocus
+                    [ ( 18, purple ), ( 23, Color.rgb255 0xE8 0xE0 0xF4 ), ( 28, purple ), ( 33, Color.rgb255 0xF0 0xB8 0x28 ), ( 38, purple ), ( 43, Color.rgb255 0xE8 0xE0 0xF4 ), ( 48, purple ) ]
+
+            else
+                []
+
+        bee ( cx, cy ) =
+            let
+                t =
+                    clock
+
+                bx =
+                    toFloat (round (cx + 13 * sin (t / 900) + 3 * sin (t / 210)))
+
+                by =
+                    toFloat (round (cy - 8 + 4 * sin (t / 560) + 1.5 * sin (t / 130)))
+
+                right =
+                    cos (t / 900) >= 0
+
+                -- body columns from tail (0) to head (5)
+                col k =
+                    if right then
+                        bx + toFloat k
+
+                    else
+                        bx + toFloat (5 - k)
+
+                px colour cells =
+                    shapes [ fill colour ] (List.map (\( k, row ) -> rect ( col k, by + toFloat row ) 1 1) cells)
+
+                wingsUp =
+                    modBy 2 (floor (t / 50)) == 0
+            in
+            [ shapes [ fill (Color.rgba 0 0 0 0.22) ] [ rect ( bx + 1, by + 9 ) 5 1 ]
+            , px (Color.rgb255 0xF4 0xEC 0xDC) [ ( 0, 2 ) ]
+            , px (Color.rgb255 0x1C 0x16 0x12) [ ( 1, 1 ), ( 1, 2 ), ( 1, 3 ), ( 4, 1 ), ( 4, 2 ), ( 4, 3 ), ( 5, 2 ), ( 5, 3 ) ]
+            , px (Color.rgb255 0xF6 0xC8 0x30) [ ( 2, 1 ), ( 3, 1 ), ( 2, 2 ), ( 3, 2 ), ( 2, 3 ), ( 3, 3 ) ]
+            , px (Color.rgb255 0xFF 0xF0 0x90) [ ( 2, 1 ) ]
+            , if wingsUp then
+                px (Color.rgba 0.9 0.95 1 0.9) [ ( 2, -1 ), ( 3, -1 ), ( 1, -1 ), ( 2, 0 ), ( 3, 0 ) ]
+
+              else
+                px (Color.rgba 0.9 0.95 1 0.55) [ ( 2, 0 ), ( 3, 0 ), ( 4, 0 ) ]
+            ]
+    in
+    crocuses ++ (home |> Maybe.map bee |> Maybe.withDefault [])
 
 
 
