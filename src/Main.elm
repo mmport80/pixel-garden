@@ -92,6 +92,9 @@ type alias Game =
 
     -- milliseconds since start, wrapped each hour, for idle animation and weather
     , clock : Float
+
+    -- milliseconds since the year ended, for the birthday confetti and the card
+    , endMs : Float
     }
 
 
@@ -114,6 +117,8 @@ type alias SlotPop =
 
 type Panel
     = Home
+    | ConfirmNew
+    | Phones
     | Export
     | Import
 
@@ -217,6 +222,7 @@ init value =
                     , endWeekAfter = False
                     , basketMs = 0
                     , clock = 0
+                    , endMs = 0
                     }
                 )
             , Cmd.none
@@ -350,7 +356,7 @@ updateGame msg game =
                 state =
                     State.new game.state.content game.state.rng 1
             in
-            ( begin state { game | picker = Nothing, toast = Nothing, dialogue = [] }
+            ( begin state { game | picker = Nothing, toast = Nothing, dialogue = [], menu = Nothing }
             , Ports.saveGame (Save.encode state)
             )
 
@@ -569,7 +575,20 @@ frame dt game =
                     game.bubbles
                         |> List.map (\b -> { b | msLeft = b.msLeft - dt })
                         |> List.filter (\b -> b.msLeft > 0)
-                , particles = Fx.tick dt game.particles
+                , particles =
+                    Fx.tick dt game.particles
+                        ++ (if game.state.finished && List.length game.particles < 70 then
+                                Fx.confetti (floor (game.endMs / 700))
+
+                            else
+                                []
+                           )
+                , endMs =
+                    if game.state.finished then
+                        game.endMs + dt
+
+                    else
+                        0
                 , basketMs = max 0 (game.basketMs - dt)
                 , clock =
                     if game.clock + dt > 3600000 then
@@ -1554,7 +1573,12 @@ viewGame game =
                                         []
                                )
                     , reserved = reserved game
-                    , night = darkness game
+                    , night =
+                        if game.state.finished then
+                            0
+
+                        else
+                            darkness game
                     , basketBounce = game.basketMs > 0 && game.basketMs < 300
                     , clock = game.clock
                     }
@@ -1666,15 +1690,20 @@ endingCard scale game =
 
         size n =
             String.fromFloat (n * scale) ++ "px"
+
+        -- the party plays for a few seconds, then the card fades in over it
+        shown =
+            clamp 0 1 ((game.endMs - 4000) / 1500)
     in
-    if not s.finished then
+    if not s.finished || shown <= 0 then
         []
 
     else
         [ div
             [ style "position" "absolute"
-            , style "inset" "0"
-            , style "background" "rgba(10, 16, 24, 0.94)"
+            , style "inset" (size 72 ++ " 0 0 0")
+            , style "opacity" (String.fromFloat shown)
+            , style "background" "rgba(10, 16, 24, 0.82)"
             , style "color" "white"
             , style "font" ("bold " ++ size 9 ++ " monospace")
             , style "padding" (size 10)
@@ -1788,22 +1817,45 @@ menuScreen scale game =
                         [ div [ style "margin-top" (size 40), style "font-size" (size 14) ] [ text "Pixel Garden" ]
                         , div [ style "font" ("normal " ++ size 7 ++ " monospace") ] [ text "Irish Edition" ]
                         , div [ style "height" (size 30) ] []
-                        , button CloseMenu
-                            (if isNew then
-                                "Begin the year"
+                        ]
+                            ++ (if isNew then
+                                    [ button CloseMenu "New game" ]
 
-                             else
-                                "Carry on"
-                            )
-                        , button (ShowPanel Export) "Move to another phone"
-                        , button (ShowPanel Import) "Bring a garden here"
+                                else
+                                    [ button CloseMenu "Carry on", button (ShowPanel ConfirmNew) "New game" ]
+                               )
+                            ++ [ div [ style "height" (size 40) ] []
+                               , Html.button
+                                    [ style "background" "none"
+                                    , style "border" "none"
+                                    , style "color" "#c8d8c0"
+                                    , style "text-decoration" "underline"
+                                    , style "font" ("normal " ++ size 6 ++ " monospace")
+                                    , Html.Events.onClick (ShowPanel Phones)
+                                    ]
+                                    [ text "Moving to a new phone?" ]
+                               ]
+
+                    ConfirmNew ->
+                        [ div [ style "margin-top" (size 40) ] [ text "Start a new garden?" ]
+                        , small "This clears the garden on this phone and starts again on 1 November."
+                        , button NewYear "Yes, start again"
+                        , button (ShowPanel Home) "Back"
+                        ]
+
+                    Phones ->
+                        [ div [ style "margin-top" (size 30) ] [ text "Moving to a new phone" ]
+                        , small "On the old phone, copy the garden. On the new phone, paste it in."
+                        , button (ShowPanel Export) "Copy this garden"
+                        , button (ShowPanel Import) "Paste a garden here"
+                        , button (ShowPanel Home) "Back"
                         ]
 
                     Export ->
                         [ div [] [ text "Move to another phone" ]
-                        , small "Copy all of this text and paste it on the other phone, under \"Bring a garden here\"."
+                        , small "Copy all of this text and paste it on the other phone, under \"Paste a garden here\"."
                         , codeBox [ Html.Attributes.readonly True, Html.Attributes.value (Save.encode game.state) ]
-                        , button (ShowPanel Home) "Back"
+                        , button (ShowPanel Phones) "Back"
                         ]
 
                     Import ->
@@ -1812,7 +1864,7 @@ menuScreen scale game =
                         , codeBox [ Html.Attributes.value m.importText, Html.Events.onInput ImportTextChanged ]
                         , small m.note
                         , button ImportSubmitted "Load this garden"
-                        , button (ShowPanel Home) "Back"
+                        , button (ShowPanel Phones) "Back"
                         ]
                 )
             ]

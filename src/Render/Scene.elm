@@ -661,8 +661,57 @@ critters sprites clock s =
             else
                 []
     in
-    robin ++ cat ++ bumblebee clock s
+    robin ++ cat ++ bumblebee clock s ++ birthday clock s
 
+
+
+{-| Her birthday, when the year ends: bunting across the garden and a greeting.
+-}
+birthday : Float -> GameState -> List Renderable
+birthday clock s =
+    if not s.finished then
+        []
+
+    else
+        let
+            colours =
+                [ Color.rgb255 0xE8 0x4A 0x5A, Color.rgb255 0xF6 0xC8 0x30, Color.rgb255 0x5A 0xB8 0xE8, Color.rgb255 0x7C 0xC8 0x50, Color.rgb255 0xF0 0x8A 0xC0 ]
+
+            -- the string sags between the two walls; each flag hangs from it and flutters
+            sag x =
+                38 + 6 * sin (pi * x / 180)
+
+            flag k =
+                let
+                    x =
+                        toFloat (4 + k * 10)
+
+                    top =
+                        toFloat (round (sag (x + 3)))
+
+                    flutter =
+                        if modBy 2 (floor (clock / 400) + k) == 0 then
+                            0
+
+                        else
+                            1
+
+                    colour =
+                        List.drop (modBy 5 k) colours |> List.head |> Maybe.withDefault Color.white
+                in
+                shapes [ fill colour ]
+                    [ rect ( x, top ) 7 2, rect ( x + 1, top + 2 ) 5 2, rect ( x + 2 + flutter, top + 4 ) 2 2 ]
+
+            string =
+                shapes [ fill (Color.rgb255 0xF4 0xEC 0xD8) ]
+                    (List.range 0 179 |> List.map (\x -> rect ( toFloat x, toFloat (round (sag (toFloat x))) - 1 ) 1 1))
+
+            bob =
+                toFloat (round (1.5 * sin (clock / 350)))
+        in
+        string
+            :: List.map flag (List.range 0 17)
+            ++ Font.shadowed (Color.rgb255 0xFF 0xF6 0xE0) Font.Center ( 90, 62 + bob ) "Happy birthday!"
 
 
 {-| The first bumblebee (story week 17) on a clump of crocuses on the lawn, which

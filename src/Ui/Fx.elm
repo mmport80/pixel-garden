@@ -2,6 +2,7 @@ module Ui.Fx exposing
     ( Particle
     , forGrowth
     , forHarvestLanding
+    , confetti
     , forJob
     , rain
     , tick
@@ -232,6 +233,43 @@ forJob job slot hand produce =
         ClearJob ->
             puff 6 ground (Color.rgb255 0x8A 0x7C 0x6C)
                 ++ [ arc ( cx, cy ) ( cx - 24, cy + 12 ) 0.5 380 (blank (Color.rgb255 0x6A 0x5C 0x4C) 3) ]
+
+
+{-| A shower of birthday confetti across the whole garden, `batch` varying the pattern.
+Pieces start above the top band at staggered times and drift down slowly.
+-}
+confetti : Int -> List Particle
+confetti batch =
+    let
+        colours =
+            [ Color.rgb255 0xE8 0x4A 0x5A, Color.rgb255 0xF6 0xC8 0x30, Color.rgb255 0x5A 0xB8 0xE8, Color.rgb255 0x7C 0xC8 0x50, Color.rgb255 0xF0 0x8A 0xC0, Color.rgb255 0xF4 0xEC 0xD8, Color.rgb255 0xB0 0x70 0xE0 ]
+
+        u k =
+            (spread k + 1) / 2
+    in
+    List.range 0 59
+        |> List.map
+            (\j ->
+                let
+                    k =
+                        batch * 61 + j
+                in
+                { x = 180 * u k
+                , y = -6 - 20 * u (k + 7)
+                , vx = 14 * spread (k + 3)
+                , vy = 18 + 26 * u (k + 11)
+                , gravity = 10
+                , colour = List.drop (modBy 7 (k * 3 + batch)) colours |> List.head |> Maybe.withDefault Color.white
+                , size =
+                    if modBy 3 k == 0 then
+                        1
+
+                    else
+                        2
+                , ms = 9000
+                , delay = 2500 * u (k + 17)
+                }
+            )
 
 
 {-| When the crop lands in the basket: a little burst there. -}
