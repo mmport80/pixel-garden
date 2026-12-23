@@ -5,12 +5,12 @@ sheets (`Render.Sprites`); until a sheet has loaded, that part is drawn with fla
 rectangles. Season colours come from `content/palettes.json`.
 -}
 
-import Canvas exposing (Renderable, rect, shapes, text, texture)
+import Canvas exposing (Renderable, rect, shapes, texture)
 import Canvas.Settings exposing (fill)
-import Canvas.Settings.Text as T
 import Color exposing (Color)
 import Dict
 import Content exposing (Palette)
+import Render.Font as Font
 import Render.Sprites as Sprites exposing (Sprites)
 import Sim.Calendar as Calendar
 import Sim.Garden as Garden exposing (Place(..))
@@ -270,8 +270,8 @@ bottomBar overlay s =
     , shapes [ fill (Color.rgb255 0xB0 0x84 0x50) ] [ rect ( 6, 292 + bounce ) 18 9 ]
     , shapes [ fill (Color.rgb255 0x8A 0x62 0x38) ] [ rect ( 6, 295 + bounce ) 18 1, rect ( 6, 298 + bounce ) 18 1 ]
     , shapes [ fill (Color.rgb255 0xD0 0xA8 0x70) ] [ rect ( 8, 288 + bounce ) 1 4, rect ( 21, 288 + bounce ) 1 4, rect ( 9, 287 + bounce ) 12 1 ]
-    , text [ T.font { size = 7, family = "monospace" }, T.align T.Center, fill (Color.rgb255 0xF4 0xEC 0xD8) ] ( 15, 312 ) (String.fromInt picked)
-    , text [ T.font { size = 6, family = "monospace" }, T.align T.Left, fill (Color.rgb255 0xF4 0xEC 0xD8) ] ( 33, 286 ) "Daylight"
+    , Font.draw (Color.rgb255 0xF4 0xEC 0xD8) Font.Center ( 15, 312 ) (String.fromInt picked)
+    , Font.draw (Color.rgb255 0xF4 0xEC 0xD8) Font.Left ( 33, 286 ) "Daylight"
     ]
         ++ List.map sun (List.range 0 (total - 1))
         ++ [ shapes
@@ -285,7 +285,7 @@ bottomBar overlay s =
                 ]
                 [ rect ( toFloat b.x, toFloat b.y ) (toFloat b.w) (toFloat b.h) ]
            , shapes [ fill (Color.rgb255 0x2C 0x22 0x18) ] [ rect ( toFloat b.x, toFloat (b.y + b.h - 2) ) (toFloat b.w) 2 ]
-           , text [ T.font { size = 8, family = "monospace" }, T.align T.Center, fill (Color.rgb255 0x2C 0x22 0x18) ] ( toFloat b.x + toFloat b.w / 2, toFloat b.y + 17 ) "Next week"
+           , Font.draw (Color.rgb255 0x2C 0x22 0x18) Font.Center ( toFloat b.x + toFloat b.w / 2, toFloat b.y + 16 ) "Next week"
            ]
 
 
@@ -974,13 +974,13 @@ hud s =
                 Color.rgb255 0x7C 0xC0 0x50
     in
     [ shapes [ fill (Color.rgba 0 0 0 0.35) ] [ rect ( 0, 0 ) 180 30 ]
-    , text [ T.font { size = 8, family = "monospace" }, T.align T.Left ] ( 6, 12 ) label
-    , text [ T.font { size = 8, family = "monospace" }, T.align T.Right ] ( 174, 12 ) season.name
     , shapes [ fill (Color.rgb255 0x30 0x30 0x30) ] [ rect ( 8, 18 ) 80 6 ]
     , shapes [ fill meterColour ] [ rect ( 8, 18 ) meterW 6 ]
-    , text [ T.font { size = 8, family = "monospace" }, T.align T.Left ] ( 91, 24 ) (String.fromInt s.meter)
-    , text [ T.font { size = 6, family = "monospace" }, T.align T.Right ] ( 174, 26 ) ("next: " ++ Weather.label s.forecast)
     ]
+        ++ Font.shadowed (Color.rgb255 0xF4 0xEC 0xD8) Font.Left ( 6, 11 ) label
+        ++ Font.shadowed (Color.rgb255 0xF4 0xEC 0xD8) Font.Right ( 174, 11 ) season.name
+        ++ Font.shadowed (Color.rgb255 0xF4 0xEC 0xD8) Font.Left ( 91, 24 ) (String.fromInt s.meter)
+        ++ Font.shadowed (Color.rgb255 0xF4 0xEC 0xD8) Font.Right ( 174, 24 ) ("next: " ++ Weather.label s.forecast)
 
 
 {-| The seed picker: every crop in `plants.json`, with out-of-season crops greyed.
@@ -1021,25 +1021,20 @@ pickerView sprites picker s =
                             else
                                 [ shapes [ fill (Color.rgba 0.23 0.29 0.2 0.65) ] [ rect ( toFloat r.x, toFloat r.y ) (toFloat r.w) 26 ] ]
                            )
-                        ++ [ text
-                                [ T.font { size = 7, family = "monospace" }
-                                , T.align T.Center
-                                , fill
-                                    (if inSeason then
-                                        Color.white
+                        ++ [ Font.draw
+                                (if inSeason then
+                                    Color.white
 
-                                     else
-                                        Color.rgb255 0x90 0x90 0x90
-                                    )
-                                ]
+                                 else
+                                    Color.rgb255 0x90 0x90 0x90
+                                )
+                                Font.Center
                                 ( toFloat r.x + toFloat r.w / 2, toFloat r.y + 32 )
                                 plant.short
                            ]
             in
             [ shapes [ fill (Color.rgba 0.1 0.12 0.1 0.95) ] [ rect ( toFloat p.x, toFloat p.y ) (toFloat p.w) (toFloat p.h) ]
-            , text [ T.font { size = 8, family = "monospace" }, T.align T.Left, fill Color.white ]
-                ( toFloat p.x + 6, toFloat p.y + 12 )
-                "Sow what?"
+            , Font.draw Color.white Font.Left ( toFloat p.x + 6, toFloat p.y + 11 ) "Sow what?"
             ]
                 ++ List.concat (List.indexedMap row s.content.plants)
 
@@ -1067,17 +1062,14 @@ toolbar s =
                         )
                     ]
                     [ rect ( toFloat r.x, toFloat r.y ) (toFloat r.w) (toFloat r.h) ]
-                , text
-                    [ T.font { size = 8, family = "monospace" }
-                    , T.align T.Center
-                    , fill
-                        (if selected then
-                            Color.black
+                , Font.draw
+                    (if selected then
+                        Color.black
 
-                         else
-                            Color.white
-                        )
-                    ]
+                     else
+                        Color.white
+                    )
+                    Font.Center
                     ( toFloat r.x + toFloat r.w / 2, toFloat r.y + 24 )
                     (toolName tool)
                 ]
