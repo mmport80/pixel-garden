@@ -35,8 +35,8 @@ skyColour s =
 
 
 {-| What the UI adds over the garden: the family, particles, the slots with jobs
-queued, the daylight those jobs have taken, how dark the night is (0 to 1), and
-whether the basket is bouncing.
+queued, the daylight those jobs have taken, how far the day has gone and how deep
+the dusk is (0 to 1), how dark the night is (0 to 1), and whether the basket is bouncing.
 -}
 type alias Overlay =
     { people : List Figure
@@ -44,6 +44,7 @@ type alias Overlay =
     , queued : List Int
     , reserved : Int
     , night : Float
+    , day : { gone : Float, dusk : Float }
     , basketBounce : Bool
     , clock : Float
     }
@@ -59,6 +60,7 @@ view sprites overlay picker s =
         , family sprites overlay.people
         , particlesView overlay.particles
         , weatherView overlay.clock s
+        , lightView overlay.day
         , nightView overlay.night
         , hud s
         , pickerView sprites picker s
@@ -251,7 +253,13 @@ bottomBar overlay s =
             in
             shapes
                 [ fill
-                    (if lit then
+                    (if lit && left == 1 then
+                        Color.rgb255 0xF0 0x7C 0x3C
+
+                     else if lit && 2 * left <= total then
+                        Color.rgb255 0xF6 0xA8 0x40
+
+                     else if lit then
                         Color.rgb255 0xF6 0xCC 0x48
 
                      else
@@ -1382,3 +1390,36 @@ toolName tool =
 
         Fleece ->
             "Fleece"
+
+
+
+-- THE LIGHT
+
+
+{-| The light over the garden as the day goes: clear in the morning, golden in the
+afternoon, low and rosy for the last hour, then dusk before the night.
+-}
+lightView : { gone : Float, dusk : Float } -> List Renderable
+lightView day =
+    let
+        ramp a b x =
+            clamp 0 1 ((x - a) / (b - a))
+
+        golden =
+            0.12 * ramp 0.3 1 day.gone
+
+        rosy =
+            0.09 * ramp 0.65 1 day.gone
+
+        layer c =
+            if Color.toRgba c |> .alpha |> (\a -> a <= 0.005) then
+                []
+
+            else
+                [ shapes [ fill c ] [ rect ( 0, 30 ) 180 244 ] ]
+    in
+    List.concat
+        [ layer (Color.rgba 1 0.72 0.3 golden)
+        , layer (Color.rgba 0.95 0.42 0.32 rosy)
+        , layer (Color.rgba 0.3 0.16 0.4 (0.4 * day.dusk))
+        ]
