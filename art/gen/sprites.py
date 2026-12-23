@@ -726,28 +726,30 @@ def crop_cells(plant):
 
 # ---------------------------------------------------------------- pests, 16 x 16
 def slug():
-    """A leopard slug: pale and spotted, with two eye stalks and a silver trail, so it
-    reads as an animal on dark soil and on green leaves alike."""
+    """A garden slug, the orange-brown kind: long and low, a saddle on its back,
+    two tentacles with dark eye tips, a pale foot fringe and a silver trail, so it
+    reads as an animal against dark soil and green leaves alike."""
     c = Cell(16, 16)
-    body = ["...........a..a.",
-            "...........1..1.",
-            "............1.1.",
-            "..........12221.",
-            ".....01122332221",
-            "...011232323322.",
-            ".01122223222222.",
-            ".11222222222221.",
-            "1111111111111...",
-            "..000000000....."]
-    key = {'0': '#5a4a3a', '1': '#9a8a74', '2': '#d4c6a8', '3': '#3a3028',
-           'a': '#2a2018', 'b': '#9a8a74'}
+    body = ["................",
+            "................",
+            "................",
+            "........mmmmhh..",
+            "......bmMgmphhh.",
+            "....bbBBBBBBBhh.",
+            "..bbbbbbbbbbbbh.",
+            "...fffffffffff.."]
+    key = {'a': '#1a1008', 't': '#b0602a', 'h': '#d07a3c', 'm': '#b4622c', 'M': '#e0904a',
+           'g': '#fff0d0', 'p': '#4a2010', 'B': '#e08a46', 'b': '#c06a30', 'f': '#f0c080'}
     for j, row in enumerate(body):
         for i, ch in enumerate(row):
             if ch != '.':
-                c.set(i, 3 + j, key[ch])
-    c.set(12, 6, '#2a2018')  # the eye-ish spot on the head
-    c.set(8, 8, GLINT); c.set(9, 8, '#fff6e0'); c.set(4, 10, '#f0e8d4')
-    for x in range(0, 6):  # the silver trail behind it
+                c.set(i, 5 + j, key[ch])
+    outline(c)
+    # thin tentacles leaning forward, drawn after the outline so they stay fine
+    for x, y, col in [(12, 7, '#9a5224'), (13, 6, '#9a5224'), (14, 7, '#9a5224'), (15, 6, '#9a5224'),
+                      (13, 5, '#1a1008'), (15, 5, '#1a1008')]:
+        c.set(x, y, col)
+    for x in range(0, 3):  # the silver trail behind it
         c.set(x, 13, '#d8e8f0' if x % 2 else '#a8c0cc')
     return c
 

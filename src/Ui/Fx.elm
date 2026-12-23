@@ -133,6 +133,12 @@ centre slot =
     ( toFloat r.x + toFloat r.w / 2, toFloat r.y + toFloat r.h / 2 )
 
 
+{-| The top of the compost heap, where pulled weeds land. -}
+compost : ( Float, Float )
+compost =
+    ( 111, 140 )
+
+
 {-| Where the basket sits in the bottom band. -}
 basket : ( Float, Float )
 basket =
@@ -171,20 +177,47 @@ forJob job slot hand produce =
             sparkle 6 ( cx, cy ) 0 (Color.rgb255 0xFF 0xF6 0xC0)
                 ++ [ arc ( cx, cy ) basket 0.7 420 (blank produce 3) |> (\p -> { p | delay = 300 }) ]
 
+        -- each dandelion comes up with a puff of soil and is tossed onto the compost
         WeedJob ->
-            List.range 0 2
-                |> List.map
-                    (\k ->
-                        arc ( cx, cy + 4 ) ( cx - 22 + 6 * spread k, cy + 14 ) 0.45 380 (blank (Color.rgb255 0x5A 0x8A 0x3A) 2)
-                            |> (\p -> { p | delay = toFloat k * 120 })
-                    )
+            puff 6 ground soilBrown
+                ++ (List.range 0 2
+                        |> List.concatMap
+                            (\k ->
+                                let
+                                    from =
+                                        ( cx + 5 * spread k, cy + 4 )
 
+                                    to =
+                                        ( compost |> Tuple.first |> (+) (4 * spread (k + 3)), Tuple.second compost )
+
+                                    toss offset colour size =
+                                        arc (Tuple.mapSecond ((+) offset) from) (Tuple.mapSecond ((+) offset) to) 0.65 380 (blank colour size)
+                                            |> (\p -> { p | delay = toFloat k * 200 })
+                                in
+                                [ toss 0 (Color.rgb255 0x4E 0x8A 0x34) 3
+                                , toss -2 (Color.rgb255 0xF6 0xD2 0x3A) 2
+                                ]
+                                    ++ (puff 3 to (Color.rgb255 0x6A 0x5A 0x3A) |> List.map (\p -> { p | delay = toFloat k * 200 + 650 }))
+                            )
+                   )
+
+        -- each slug is picked off and flung over the wall
         SlugJob ->
             List.range 0 2
-                |> List.map
+                |> List.concatMap
                     (\k ->
-                        arc ( cx + 5 * spread k, cy + 4 ) ( cx - 18, cy + 16 ) 0.4 380 (blank (Color.rgb255 0x5A 0x48 0x30) 2)
-                            |> (\p -> { p | delay = toFloat k * 160 })
+                        let
+                            from =
+                                ( cx + 5 * spread k, cy + 4 )
+
+                            to =
+                                ( -6, cy - 10 + 6 * spread (k + 5) )
+
+                            fling dx colour =
+                                arc (Tuple.mapFirst ((+) dx) from) (Tuple.mapFirst ((+) dx) to) 0.6 300 (blank colour 2)
+                                    |> (\p -> { p | delay = toFloat k * 220 })
+                        in
+                        [ fling 0 (Color.rgb255 0xC8 0x6A 0x2A), fling 2 (Color.rgb255 0xC8 0x6A 0x2A), fling -1 (Color.rgb255 0x5A 0x30 0x18) ]
                     )
 
         TendJob _ ->
