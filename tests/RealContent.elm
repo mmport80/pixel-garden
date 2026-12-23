@@ -925,11 +925,11 @@ json =
     },
     {
       "id": "cat",
-      "name": "Neighbour's cat",
+      "name": "Sean's cat",
       "chance": 20,
       "meter": 1,
       "lines": [
-        "The cat's on the wall again.",
+        "Sean's cat is on the wall again.",
         "The cat has napped in the fresh bed."
       ]
     },

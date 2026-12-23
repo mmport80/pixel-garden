@@ -576,7 +576,7 @@ weatherView clock s =
 
 
 {-| The robin is always about: it perches somewhere new each week, stands, pecks
-and hops. The neighbour's cat sits on the wall the week it visits, or naps in a bed.
+and hops. Sean's cat sits on the wall the week it visits, or naps in a bed.
 -}
 critters : Sprites -> Float -> GameState -> List Renderable
 critters sprites clock s =
