@@ -8,6 +8,7 @@ module Content exposing
     , Weights
     , Beat
     , Cameo
+    , CameoLine
     , Hint
     , Present
     , Request
@@ -169,7 +170,17 @@ type alias Cameo =
     , name : String
     , chance : Int
     , meter : Int
-    , lines : List String
+    , lines : List CameoLine
+    }
+
+
+{-| A cameo line, said only from week `from` to week `to`. In cameos.json a line is
+a plain string (any week) or { "text", "from", "to" } with either bound optional.
+-}
+type alias CameoLine =
+    { text : String
+    , from : Int
+    , to : Int
     }
 
 
@@ -324,7 +335,18 @@ cameoDecoder =
         |> andMap (D.field "name" D.string)
         |> andMap (D.field "chance" D.int)
         |> andMap (D.field "meter" D.int)
-        |> andMap (D.field "lines" (D.list D.string))
+        |> andMap (D.field "lines" (D.list cameoLineDecoder))
+
+
+cameoLineDecoder : Decoder CameoLine
+cameoLineDecoder =
+    D.oneOf
+        [ D.map (\text -> CameoLine text 1 99) D.string
+        , D.map3 CameoLine
+            (D.field "text" D.string)
+            (fieldOr "from" D.int 1)
+            (fieldOr "to" D.int 99)
+        ]
 
 
 hintDecoder : Decoder Hint

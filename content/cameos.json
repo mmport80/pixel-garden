@@ -1,6 +1,6 @@
 [
   { "id": "son", "name": "T", "chance": 35, "meter": 2, "lines": [
-      "Look, the robin!", "Can I help? I can help.", "I'm going to be taller than the sunflowers." ] },
+      "Look, the robin!", "Can I help? I can help.", { "text": "I'm going to be taller than the sunflowers.", "from": 27 } ] },
   { "id": "husband", "name": "E", "chance": 25, "meter": 0, "lines": [
       "Coffee's on the bench.", "Want a hand with the basket?" ] },
   { "id": "cat", "name": "Neighbour's cat", "chance": 20, "meter": 1, "lines": [

@@ -82,7 +82,29 @@ suite =
                         ()
             ]
         , describe "cameos"
-            [ test "the son visits, and the cat never does" <|
+            [ test "a line kept for summer is not said in November, and is said in May" <|
+                \_ ->
+                    let
+                        summerOnly st =
+                            { st
+                                | content =
+                                    { content
+                                        | cameos =
+                                            List.map
+                                                (\c -> { c | lines = [ { text = "Sunflowers!", from = 27, to = 99 } ] })
+                                                content.cameos
+                                    }
+                            }
+
+                        said week =
+                            Life.afterWeek (summerOnly (fresh week)) |> Tuple.second |> List.filter isCameo
+                    in
+                    Expect.all
+                        [ \_ -> said 2 |> Expect.equal []
+                        , \_ -> said 28 |> List.length |> Expect.equal 1
+                        ]
+                        ()
+            , test "the son visits, and the cat never does" <|
                 \_ ->
                     let
                         ( s, evs ) =

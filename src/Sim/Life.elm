@@ -247,16 +247,20 @@ cameos s0 =
                     ( lineRoll, rng2 ) =
                         Rng.float rng1
 
-                    line =
-                        List.drop (floor (lineRoll * toFloat (List.length cameo.lines))) cameo.lines
-                            |> List.head
-                            |> Maybe.withDefault ""
+                    -- only lines that suit the week, so nobody talks sunflowers in November
+                    fitting =
+                        List.filter (\l -> l.from <= s0.week && s0.week <= l.to) cameo.lines
                 in
-                if roll * 100 < toFloat cameo.chance then
-                    ( acc ++ [ ( cameo, line ) ], rng2 )
+                case List.drop (floor (lineRoll * toFloat (List.length fitting))) fitting |> List.head of
+                    Just line ->
+                        if roll * 100 < toFloat cameo.chance then
+                            ( acc ++ [ ( cameo, line.text ) ], rng2 )
 
-                else
-                    ( acc, rng2 )
+                        else
+                            ( acc, rng2 )
+
+                    Nothing ->
+                        ( acc, rng2 )
 
         ( visits, rngAfter ) =
             List.foldl pick ( [], s0.rng ) s0.content.cameos

@@ -888,7 +888,10 @@ json =
       "lines": [
         "Look, the robin!",
         "Can I help? I can help.",
-        "I'm going to be taller than the sunflowers."
+        {
+          "text": "I'm going to be taller than the sunflowers.",
+          "from": 27
+        }
       ]
     },
     {
