@@ -665,9 +665,10 @@ critters sprites clock s =
 
 
 
-{-| Gerald, T's cress-head egg, in an egg cup on the windowsill ledge between the first
-two pots. Sown with a felt-pen face in week 9; his cress hair comes up in week 10
-(the week T names him), grows longer and messier, and he is gone after week 15.
+{-| Gerald, T's cress-head egg, in an egg cup in front of the first windowsill pot.
+Sown with a felt-pen face in week 9; his cress hair comes up in week 10 (the week
+T names him, when he twinkles so she can find him), grows bushier, and he is gone
+after week 15. Drawn from pixel maps with a dark outline so he reads at a glance.
 -}
 cressHead : Float -> GameState -> List Renderable
 cressHead clock s =
@@ -676,14 +677,51 @@ cressHead clock s =
 
     else
         let
-            cx =
-                122
+            -- the left edge of the egg and the sill he stands on
+            left =
+                107
 
             base =
                 221
 
-            px colour cells =
-                shapes [ fill colour ] (List.map (\( a, b ) -> rect ( cx + toFloat a, base + toFloat b ) 1 1) cells)
+            egg =
+                [ "...####..."
+                , "..######.."
+                , ".########."
+                , ".########."
+                , "##########"
+                , "##########"
+                , "##########"
+                , "##########"
+                , ".########."
+                , ".########."
+                ]
+
+            cup =
+                [ "########"
+                , "########"
+                , ".######."
+                , "..####.."
+                , "...##..."
+                , ".######."
+                ]
+
+            cells rows x0 y0 =
+                List.indexedMap
+                    (\j row ->
+                        String.toList row
+                            |> List.indexedMap Tuple.pair
+                            |> List.filter (\( _, ch ) -> ch == '#')
+                            |> List.map (\( i, _ ) -> ( x0 + i, y0 + j ))
+                    )
+                    rows
+                    |> List.concat
+
+            eggCells =
+                cells egg 0 -15
+
+            cupCells =
+                cells cup 1 -5
 
             hair =
                 clamp 0 3 (s.week - 9)
@@ -695,36 +733,55 @@ cressHead clock s =
                 else
                     1
 
+            -- each sprig: how tall it grows when the hair is full
             sprigs =
-                -- each sprig: a pale stem, then a two-leaf top that tips with the sway
-                List.concatMap
-                    (\( a, h ) ->
-                        List.map (\k -> ( a, -9 - k )) (List.range 0 (h - 1))
-                    )
-                    (List.map (\( a, h ) -> ( a, min h hair )) [ ( 1, 2 ), ( 2, 3 ), ( 3, 2 ), ( 4, 3 ), ( 5, 2 ) ])
+                [ ( 2, 3 ), ( 3, 5 ), ( 4, 4 ), ( 5, 5 ), ( 6, 3 ), ( 7, 4 ) ]
+                    |> List.map (\( x, h ) -> ( x, (h * hair + 2) // 3 ))
+                    |> List.filter (\( _, h ) -> h > 0)
 
-            tops =
-                List.filterMap
-                    (\( a, h ) ->
-                        if min h hair > 0 then
-                            Just ( a + sway * (a - 3) // 2, -9 - min h hair )
+            stems =
+                List.concatMap (\( x, h ) -> List.map (\k -> ( x, -16 - k )) (List.range 0 (h - 2))) sprigs
 
-                        else
-                            Nothing
-                    )
-                    [ ( 1, 2 ), ( 2, 3 ), ( 3, 2 ), ( 4, 3 ), ( 5, 2 ) ]
+            leaves =
+                List.concatMap (\( x, h ) -> [ ( x + sway, -15 - h ), ( x - 1 + sway, -15 - h ) ]) sprigs
+
+            px colour list =
+                shapes [ fill colour ] (List.map (\( x, y ) -> rect ( toFloat (left + x), toFloat (base + y) ) 1 1) list)
+
+            outline list =
+                List.concatMap (\( x, y ) -> [ ( x - 1, y ), ( x + 1, y ), ( x, y - 1 ), ( x, y + 1 ) ]) list
+
+            twinkle =
+                if s.week == 10 then
+                    let
+                        phase =
+                            modBy 4 (floor (clock / 300))
+
+                        spots =
+                            [ ( -3, -18 ), ( 12, -14 ), ( -2, -7 ), ( 11, -21 ) ]
+                    in
+                    List.drop phase spots
+                        |> List.take 1
+                        |> List.concatMap (\( x, y ) -> [ ( x, y ), ( x - 1, y ), ( x + 1, y ), ( x, y - 1 ), ( x, y + 1 ) ])
+                        |> px (Color.rgb255 0xFF 0xF6 0xC0)
+                        |> List.singleton
+
+                else
+                    []
         in
-        [ px (Color.rgb255 0x3A 0x5A 0x9A) [ ( 1, -2 ), ( 2, -2 ), ( 3, -2 ), ( 4, -2 ), ( 5, -2 ), ( 2, -1 ), ( 3, -1 ), ( 4, -1 ), ( 1, 0 ), ( 2, 0 ), ( 3, 0 ), ( 4, 0 ), ( 5, 0 ) ]
-        , px (Color.rgb255 0x6A 0x9A 0xD8) [ ( 1, -2 ), ( 1, 0 ) ]
-        , px (Color.rgb255 0xF4 0xEC 0xDC) [ ( 1, -8 ), ( 2, -8 ), ( 3, -8 ), ( 4, -8 ), ( 5, -8 ), ( 0, -7 ), ( 1, -7 ), ( 2, -7 ), ( 3, -7 ), ( 4, -7 ), ( 5, -7 ), ( 6, -7 ), ( 0, -6 ), ( 1, -6 ), ( 3, -6 ), ( 5, -6 ), ( 6, -6 ), ( 0, -5 ), ( 1, -5 ), ( 2, -5 ), ( 3, -5 ), ( 4, -5 ), ( 5, -5 ), ( 6, -5 ), ( 0, -4 ), ( 1, -4 ), ( 5, -4 ), ( 6, -4 ), ( 1, -3 ), ( 2, -3 ), ( 3, -3 ), ( 4, -3 ), ( 5, -3 ) ]
-        , px (Color.rgb255 0xD0 0xC4 0xB0) [ ( 6, -5 ), ( 6, -4 ), ( 5, -3 ) ]
+        [ px (Color.rgb255 0x2A 0x22 0x1C) (outline (eggCells ++ cupCells ++ stems ++ leaves))
+        , px (Color.rgb255 0xF6 0xF0 0xE4) eggCells
+        , px (Color.rgb255 0xD6 0xCC 0xBA) [ ( 9, -11 ), ( 9, -10 ), ( 9, -9 ), ( 9, -8 ), ( 8, -7 ), ( 8, -6 ) ]
+        , px (Color.rgb255 0x46 0x76 0xC4) cupCells
+        , px (Color.rgb255 0x7C 0xAA 0xE8) [ ( 1, -5 ), ( 1, -4 ), ( 2, -3 ) ]
 
-        -- the felt-pen face: two eyes and a big smile
-        , px (Color.rgb255 0x1C 0x16 0x12) [ ( 2, -6 ), ( 4, -6 ), ( 2, -4 ), ( 3, -4 ), ( 4, -4 ) ]
-        , px (Color.rgb255 0xE8 0x80 0x80) [ ( 1, -5 ), ( 5, -5 ) ]
-        , px (Color.rgb255 0x6A 0xA8 0x3A) sprigs
-        , px (Color.rgb255 0x9A 0xD8 0x58) tops
+        -- the felt-pen face: eyes, a big smile, pink cheeks
+        , px (Color.rgb255 0x1C 0x16 0x12) [ ( 3, -12 ), ( 3, -11 ), ( 6, -12 ), ( 6, -11 ), ( 2, -9 ), ( 3, -8 ), ( 4, -8 ), ( 5, -8 ), ( 6, -8 ), ( 7, -9 ) ]
+        , px (Color.rgb255 0xF0 0x88 0x88) [ ( 1, -10 ), ( 8, -10 ) ]
+        , px (Color.rgb255 0x5A 0x9A 0x34) stems
+        , px (Color.rgb255 0x9C 0xDC 0x5A) leaves
         ]
+            ++ twinkle
 
 
 {-| Her birthday, when the year ends: bunting across the garden and a greeting.
