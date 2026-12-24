@@ -56,7 +56,7 @@ Twenty short scripted moments carry the year; three are birthdays, and each one 
 | 37 | 11 July | Her garlic | The garlic she planted in November is lifted, plaited and hung in the shed. |
 | 39 | 25 July | Blight warning | A blight warning comes on the radio: damp, mild weather ahead. |
 | 43 | 22 August | **Garden Show** | She picks one item from the year’s harvest to enter. The rosette depends on the meter (see meter section). |
-| 51 | 17 October | **Sister’s birthday** (ending) | A garden party at dusk with bunting and the whole family. The neighbour leans on the wall and the cat sits on the shed. The year’s scrapbook plays, then credits over the garden. |
+| 51 | 17 October | **Sister’s birthday** (ending) | A garden party at dusk with bunting and the whole family. The neighbour leans on the wall and the cat sits on the shed. Then credits over the garden. |
 
 - A beat fires at the start of its week, plays for 10 to 30 seconds, and can be skipped with a tap.
 - Beats that ask for an action (plant the garlic, sow the cress, plant the potatoes) wait for it, with the hint arrow pointing.
@@ -309,9 +309,8 @@ The game ends on 17 October with the birthday party, whatever happened during th
 1. Dusk, bunting from the shed to the house, lights in the greenhouse.
 2. The family gathers on the patio, the neighbour leans on the wall, the cat sits on the shed roof. The Show rosette is on the shed door.
 3. The harvest table shows the year’s best produce, drawn from what she actually grew.
-4. The scrapbook plays: one snapshot for each “first” of the year (first sprout, first harvest, each birthday, the tulips, the Show), about 2 seconds each.
-5. Credits scrolling over the garden.
-6. Two options: “Keep pottering” (free play, no story) or “Start a new year” (a fresh garden on 1 November).
+4. Credits scrolling over the garden.
+5. Two options: “Keep pottering” (free play, no story) or “Start a new year” (a fresh garden on 1 November).
 
 **Tuning targets** for the headless simulation (CI fails outside these bands):
 

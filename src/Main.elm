@@ -1933,18 +1933,13 @@ hintButton scale game =
         ]
 
 
-{-| The year's end: the scrapbook captions, and the Show.
+{-| The year's end: the date and the Show.
 -}
 endingCard : Float -> Game -> List (Html Msg)
 endingCard scale game =
     let
         s =
             game.state
-
-        captions =
-            s.content.story
-                |> List.filter (\b -> List.member b.week s.beatsDone && b.caption /= "")
-                |> List.map .caption
 
         showLine =
             case s.rosette of
@@ -1977,8 +1972,6 @@ endingCard scale game =
             , style "text-align" "center"
             ]
             [ div [] [ text "17 October" ]
-            , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 8) ]
-                [ text (String.join "  ·  " captions) ]
             , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 8) ]
                 [ text showLine ]
             , Html.button
