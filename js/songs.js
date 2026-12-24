@@ -30,11 +30,11 @@ const arp = (chords) =>
     return [a, b, d, b + 12, d, b, a + 12, b].map(name)
   })
 
-// the root held for half a bar, then the fifth, an octave below the arpeggio
+// a bouncing bass: root, octave, fifth, octave, an octave below the arpeggio
 const bass = (chords) =>
   chords.flatMap((c) => {
     const [a, , d] = triad(c)
-    return [name(a - 12), '.', '.', '.', name(d - 12), '.', '.', '.']
+    return [a - 12, a, d - 12, a, a - 12, a, d - 12, d].map(name)
   })
 
 const shift = (tokens, by) => tokens.map((t) => (midi(t) === null ? t : name(midi(t) + by)))
@@ -55,27 +55,28 @@ function song({ bpm, div = 2, chords, melody, drums, duty = 0.25, harmony = true
 
 export const songs = {
   title: song({
-    bpm: 92,
+    bpm: 128,
     chords: ['G', 'C', 'Am', 'D', 'Em', 'C', 'G', 'G'],
     melody: `G4 . B4 . D5 . B4 .  C5 . . B4 A4 . G4 .  A4 . B4 . C5 . E5 .  D5 . . . - - - -
              E5 . D5 . B4 . G4 .  A4 . . G4 E4 . D4 .  G4 . A4 . B4 . A4 .  G4 . . . - - - -`,
+    drums: 'k - h - s - h h',
   }),
   winter: song({
-    bpm: 68,
-    duty: 0.125,
-    chords: ['Am', 'F', 'C', 'G', 'Am', 'F', 'E', 'Am'],
-    melody: `E5 . . . C5 . . .  A4 . . . . . B4 C5  G4 . . . E4 . . .  G4 . A4 . B4 . . .
-             C5 . . . E5 . D5 C5  A4 . . . . . F4 .  E4 . . . G#4 . B4 .  A4 . . . - - - -`,
+    bpm: 120,
+    chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'F', 'G'],
+    melody: `E4 . G4 . C5 . G4 .  A4 . G4 . E4 - C4 -  F4 . A4 . G4 . F4 .  E4 . D4 . . . G4 -
+             E4 . G4 . C5 . B4 .  A4 . G4 . E4 . G4 .  F4 . E4 . D4 . G4 .  C4 . . . - - - -`,
+    drums: 'k - h h s - h h',
   }),
   spring: song({
-    bpm: 112,
+    bpm: 136,
     chords: ['D', 'G', 'Bm', 'A', 'D', 'G', 'A', 'D'],
     melody: `F#4 A4 D5 . A4 . F#4 .  G4 B4 D5 . B4 . G4 .  F#4 . D4 . F#4 B4 A4 .  E4 . . . - A4 C#5 E5
              D5 . C#5 D5 A4 . F#4 .  B4 . A4 B4 G4 . D5 .  C#5 . B4 . A4 . E4 .  D4 . . . - - - -`,
     drums: 'k - h - s - h -',
   }),
   summer: song({
-    bpm: 124,
+    bpm: 144,
     duty: 0.5,
     chords: ['C', 'Am', 'F', 'G', 'C', 'Am', 'Dm', 'G'],
     melody: `E5 - E5 . G5 . E5 .  C5 . . . A4 . C5 .  F5 . E5 . D5 . C5 .  D5 . . . G4 - B4 -
@@ -83,14 +84,14 @@ export const songs = {
     drums: 'k - h k s - h -',
   }),
   autumn: song({
-    bpm: 86,
-    chords: ['Em', 'C', 'G', 'D', 'Em', 'Am', 'B', 'Em'],
-    melody: `B4 . . . G4 . E4 .  E5 . . . D5 . C5 .  B4 . . . D5 . G4 .  A4 . . . . . F#4 .
-             G4 . A4 . B4 . E5 .  C5 . . . A4 . . .  B4 . A4 . F#4 . D#4 .  E4 . . . - - - -`,
-    drums: 'k - - - h - - -',
+    bpm: 124,
+    chords: ['G', 'C', 'G', 'D', 'G', 'Am', 'D', 'G'],
+    melody: `D5 . B4 . G4 . B4 .  E5 . . D5 C5 . E5 .  D5 . B4 . G4 . D5 .  A4 . . . - - D5 -
+             B4 . D5 . G5 . D5 .  E5 . C5 . A4 . C5 .  B4 . A4 . F#4 . A4 .  G4 . . . - - - -`,
+    drums: 'k - h k s - h -',
   }),
   party: song({
-    bpm: 140,
+    bpm: 152,
     duty: 0.5,
     chords: ['F', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'F'],
     melody: `F4 A4 C5 F5 . C5 A4 C5  D5 . Bb4 . D5 . F5 .  E5 . G5 . E5 . C5 .  F5 . . . - C5 D5 E5
