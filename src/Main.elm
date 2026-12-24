@@ -83,8 +83,11 @@ type alias Game =
     -- counts down to T's next run round the grass while he is visiting
     , tRunMs : Float
 
-    -- jobs she has tapped, waiting for C; the one C is on; effects; the night
+    -- jobs she has tapped, waiting for C; jobs tapped after dark, for the morning;
+    -- the one C is on; effects; dusk (ms since the light went); the night
     , queue : List Queued
+    , tomorrow : List Queued
+    , dusk : Maybe Float
     , work : Maybe Work
     , particles : List Fx.Particle
     , night : Maybe Float
@@ -223,6 +226,8 @@ init value =
                     , bubbles = []
                     , tRunMs = tRunEvery
                     , queue = []
+                    , tomorrow = []
+                    , dusk = Nothing
                     , work = Nothing
                     , particles = []
                     , night = Nothing
@@ -486,7 +491,7 @@ pointer p game =
             Just slot ->
                 case pickedCrop p game.state of
                     Just plantId ->
-                        ( { game | picker = Nothing, queue = game.queue ++ [ { slot = slot, action = Sow slot plantId, job = SowJob } ] }, Cmd.none )
+                        queueJob { slot = slot, action = Sow slot plantId, job = SowJob } { game | picker = Nothing }
 
                     Nothing ->
                         ( { game | picker = Nothing }, Cmd.none )
@@ -670,8 +675,24 @@ work dt game =
                     ( { game | work = Just (Walking q), queue = rest, actors = { actors0 | c = Actors.walkTo q.slot actors0.c } }, Cmd.none )
 
                 [] ->
-                    if game.endWeekAfter && game.night == Nothing then
+                    if game.night /= Nothing then
+                        ( game, Cmd.none )
+
+                    else if game.endWeekAfter then
                         ( startNight { game | endWeekAfter = False }, Cmd.none )
+
+                    else if game.state.daylight <= 0 then
+                        -- the light has gone: dusk settles, then the night comes by itself
+                        case game.dusk of
+                            Just ms ->
+                                if ms + dt >= duskMs then
+                                    ( startNight game, Cmd.none )
+
+                                else
+                                    ( { game | dusk = Just (ms + dt) }, Cmd.none )
+
+                            Nothing ->
+                                ( { game | dusk = Just 0 }, Cmd.none )
 
                     else
                         ( game, Cmd.none )
@@ -735,7 +756,65 @@ work dt game =
 
 startNight : Game -> Game
 startNight game =
-    { game | night = Just 0, picker = Nothing }
+    { game | night = Just 0, picker = Nothing, endWeekAfter = False }
+
+
+{-| How long dusk lingers after the last job before the night falls. -}
+duskMs : Float
+duskMs =
+    1400
+
+
+{-| How far through the day it is, 0 at dawn to 1 when the light is spent, and how
+deep the dusk is (0 to 1); both for the light over the garden.
+-}
+dayLight : Game -> { gone : Float, dusk : Float }
+dayLight game =
+    let
+        total =
+            (Step.currentSeason game.state).daylight
+
+        left =
+            game.state.daylight - reserved game
+    in
+    { gone = 1 - toFloat (max 0 left) / toFloat (max 1 total)
+    , dusk =
+        case ( game.night, game.dusk ) of
+            ( Just t, Just _ ) ->
+                if t < nightTurnMs then
+                    1
+
+                else
+                    0
+
+            ( Just t, Nothing ) ->
+                if t < nightTurnMs then
+                    t / nightTurnMs
+
+                else
+                    0
+
+            ( Nothing, Just ms ) ->
+                min 1 (ms / duskMs)
+
+            ( Nothing, Nothing ) ->
+                0
+    }
+
+
+{-| A job joins C's list, or, once the light has gone, waits for the morning. -}
+queueJob : Queued -> Game -> ( Game, Cmd Msg )
+queueJob q game =
+    if game.state.daylight - reserved game <= 0 then
+        ( { game
+            | tomorrow = game.tomorrow ++ [ q ]
+            , toast = Just { text = "It's getting dark. C will do that first thing tomorrow.", msLeft = 2500 }
+          }
+        , Cmd.none
+        )
+
+    else
+        ( { game | queue = game.queue ++ [ q ] }, Cmd.none )
 
 
 {-| The night between weeks: dark by 0.9 s, when the week turns under cover of it;
@@ -792,7 +871,8 @@ nightStep dt game =
                 ( { turned | particles = turned.particles ++ wet ++ List.concatMap (Fx.forGrowth 700) grown }, cmd )
 
             else if t2 >= nightEndMs then
-                ( { game | night = Nothing }, Cmd.none )
+                -- morning: C starts on what she asked for after dark
+                ( { game | night = Nothing, dusk = Nothing, queue = game.queue ++ game.tomorrow, tomorrow = [] }, Cmd.none )
 
             else
                 ( { game | night = Just t2 }, Cmd.none )
@@ -848,20 +928,17 @@ tapSlot i game =
 
         say text =
             ( { game | toast = Just { text = text, msLeft = 2500 } }, Cmd.none )
-
-        left =
-            s.daylight - reserved game
     in
     case Step.nextJob s i of
         Just job ->
-            if left <= 0 then
-                say "No daylight left this week. Tap Next week."
+            if List.any (\q -> q.slot == i) game.tomorrow then
+                say "C has that down for first thing tomorrow."
 
             else if job == SowJob then
                 ( { game | picker = Just i }, Cmd.none )
 
             else
-                ( { game | queue = game.queue ++ [ { slot = i, action = Tend i, job = job } ] }, Cmd.none )
+                queueJob { slot = i, action = Tend i, job = job } game
 
         Nothing ->
             case List.drop i s.slots |> List.head of
@@ -1744,7 +1821,7 @@ viewGame game =
                     { people = Actors.figures game.state.lastCameo game.actors
                     , particles = game.particles
                     , queued =
-                        List.map .slot game.queue
+                        List.map .slot (game.queue ++ game.tomorrow)
                             ++ (case game.work of
                                     Just (Walking q) ->
                                         [ q.slot ]
@@ -1762,6 +1839,12 @@ viewGame game =
 
                         else
                             darkness game
+                    , day =
+                        if game.state.finished then
+                            { gone = 0, dusk = 0 }
+
+                        else
+                            dayLight game
                     , basketBounce = game.basketMs > 0 && game.basketMs < 300
                     , clock = game.clock
                     }

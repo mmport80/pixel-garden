@@ -40,8 +40,12 @@ Time no longer passes on a clock. Each week is a turn.
    | Autumn | 5 |
 
    Winter is short because there is little light, not because the clock runs fast.
-3. **Evening.** When the daylight is used up, or whenever she likes, she taps
-   **Next week**. The night passes as a short time-lapse (about 3 seconds): the sky
+   She sees the day go by in the light, not a counter running out: clear in the
+   morning, golden in the afternoon, low and rosy for the last hour.
+3. **Evening.** When C finishes the last job of the day, dusk settles over the garden
+   and the night comes by itself. She can also tap **Next week** whenever she likes.
+   Jobs she taps once the light has gone are not refused: C does them first thing
+   the next morning, out of that day's daylight. The night passes as a short time-lapse (about 3 seconds): the sky
    darkens, the weather rolls through, plants grow a stage with a little pop, and
    any visitor arrives at dawn.
 
@@ -69,7 +73,8 @@ The order, most urgent first:
 
 Before she taps, each slot shows a small icon for its next job, so she can plan her
 daylight. Several taps queue: C works through them in order. A job she can't do
-(no daylight left, or nothing to do there) says so kindly instead of doing nothing.
+(nothing to do there) says so kindly instead of doing nothing; one tapped after dark
+waits for the morning.
 
 ## Small needs between sowing and harvest
 
