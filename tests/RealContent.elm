@@ -1093,8 +1093,7 @@ json =
         "text": "A gnome by the shed."
       }
     ],
-    "cameosPerWeek": 2,
-    "closing": "[Closing message from her brother: to come]"
+    "cameosPerWeek": 2
   },
   "requests": [
     {

@@ -232,7 +232,6 @@ type alias ShowRules =
     , rosettes : List Rosette
     , presents : List Present
     , cameosPerWeek : Int
-    , closing : String
     }
 
 
@@ -382,7 +381,6 @@ showDecoder =
         |> andMap (D.field "rosettes" (D.list rosetteDecoder))
         |> andMap (D.field "presents" (D.list presentDecoder))
         |> andMap (D.field "cameosPerWeek" D.int)
-        |> andMap (D.field "closing" D.string)
 
 
 rosetteDecoder : Decoder Rosette

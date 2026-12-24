@@ -1850,7 +1850,7 @@ hintButton scale game =
         ]
 
 
-{-| The year's end: the scrapbook captions, the Show, and the closing card.
+{-| The year's end: the scrapbook captions, and the Show.
 -}
 endingCard : Float -> Game -> List (Html Msg)
 endingCard scale game =
@@ -1898,8 +1898,6 @@ endingCard scale game =
                 [ text (String.join "  ·  " captions) ]
             , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 8) ]
                 [ text showLine ]
-            , div [ style "font" ("normal " ++ size 7 ++ " monospace"), style "margin-top" (size 10) ]
-                [ text s.content.show.closing ]
             , Html.button
                 [ style "font" ("bold " ++ size 7 ++ " monospace")
                 , style "margin-top" (size 14)

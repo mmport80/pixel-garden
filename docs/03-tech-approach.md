@@ -144,7 +144,7 @@ Story beats are short scripts run by a small scene player on top of the normal g
 - **Scene scripts.** Each beat in `story.json` is a list of steps: `say` (portrait, line), `walk` (character, tile), `place` (prop such as bunting or cake), `wait_for` (an action such as sowing garlic), `sound`, `snapshot`. The scene player runs one step at a time and pauses the simulation clock.
 - **Skipping.** A tap fast-forwards to the end of the current scene, applying its props and rewards, so skipping never breaks state.
 - **Snapshots.** A `snapshot` step copies the 176 × 256 garden area from the offscreen canvas, stores it as an indexed PNG (3 to 6 KB) with a caption and date, and adds it to the scrapbook. About 20 snapshots a year.
-- **Ending.** The birthday ending plays the snapshots in order as a slideshow, then the closing card (text from `strings.en.json`), then credits.
+- **Ending.** The birthday ending plays the snapshots in order as a slideshow, then credits.
 - **Dynamic content.** The harvest table and the Show entry read the real harvest log, so the ending shows what she actually grew.
 
 ## Project structure, build and testing

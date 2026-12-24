@@ -86,8 +86,7 @@ json =
       { "id": "pots", "meter": 70, "text": "Pots." },
       { "id": "gnome", "meter": 85, "text": "Gnome." }
     ],
-    "cameosPerWeek": 2,
-    "closing": "Closing."
+    "cameosPerWeek": 2
   }
 }
 """

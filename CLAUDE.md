@@ -48,7 +48,3 @@ The docs in `docs/` are the spec. When they disagree, the more specific doc wins
 
 Milestone 1 in the tech doc: canvas scaling, the game loop, one bed, plant and water one
 potato from seed to harvest, save and load, running on a real phone.
-
-## Open questions
-
-- The wording of the closing message from her brother at the end.
