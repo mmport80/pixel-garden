@@ -1,5 +1,4 @@
-// Chiptune tunes: an original title tune, and traditional Irish jigs and reels for
-// the seasons and the party, written as steps. A song has a tempo (bpm), steps per beat
+// Chiptune versions of well-known tunes, written as steps. A song has a tempo (bpm), steps per beat
 // (div), and up to four voices: p1 and p2 (pulse), tri (triangle) and noise.
 // A note token is a name and octave ("F#4", "Bb3"); "." holds the note before it;
 // "-" is a rest. Noise tokens are k (kick), s (snare), h (hat). Each voice loops on
@@ -43,7 +42,7 @@ const bass = (chords, bar) =>
 // Tunes in ABC notation, the way traditional tunes are written down: C to B is
 // octave 4, c to b octave 5, a number after a note is its length in steps, ^ _ =
 // are sharp, flat and natural. The key gives the sharps.
-const SHARPS = { G: 'F', Em: 'F', D: 'FC', Edor: 'FC' }
+const SHARPS = { C: '', G: 'F', Em: 'F', D: 'FC', Edor: 'FC' }
 
 function abc(key, text) {
   const out = []
@@ -75,22 +74,23 @@ function song({ bpm, div = 2, bar = 8, chords, melody, tune, drums, duty = 0.25,
 }
 
 export const songs = {
+  // Morning Mood, from Grieg's Peer Gynt, for the garden at dawn
   title: song({
-    bpm: 128,
-    chords: ['G', 'C', 'Am', 'D', 'Em', 'C', 'G', 'G'],
-    melody: `G4 . B4 . D5 . B4 .  C5 . . B4 A4 . G4 .  A4 . B4 . C5 . E5 .  D5 . . . - - - -
-             E5 . D5 . B4 . G4 .  A4 . . G4 E4 . D4 .  G4 . A4 . B4 . A4 .  G4 . . . - - - -`,
-    drums: 'k - h - s - h h',
-  }),
-  // The Swallowtail Jig
-  winter: song({
-    bpm: 112,
+    bpm: 96,
     div: 3,
     bar: 6,
-    chords: ['Em', 'Em', 'D', 'D', 'Em', 'Em', 'D', 'Em', 'Em', 'Em', 'Em', 'D', 'Em', 'Em', 'D', 'Em'],
-    tune: abc('Edor', `GEE BEE|GEG BAG|FDD ADD|dcd AGF|GEE BEE|GEG B2c|dcd AGF|GEE E3|
-                       Bcd e2f|e2f edB|Bcd e2f|edB d3|Bcd e2f|e2f edB|dcd AGF|GEE E3|`),
+    chords: ['C', 'C', 'C', 'G', 'C', 'C', 'F', 'C'],
+    tune: abc('C', 'GED CDE|GED CDE|DEG EGA|EAG EDC|GED CDE|GED CDE|DEG EGA|EAG C3|'),
     drums: 'k - h s - h',
+  }),
+  // Jingle Bells, with sleigh bells, for the Christmas weeks of winter
+  winter: song({
+    bpm: 132,
+    duty: 0.5,
+    chords: ['G', 'G', 'G', 'G', 'C', 'G', 'D', 'D', 'G', 'G', 'G', 'G', 'C', 'G', 'D', 'G'],
+    tune: abc('G', `B2 B2 B4|B2 B2 B4|B2 d2 G3 A|B8|c2 c2 c3 c|c2 B2 B2 B B|B2 A2 A2 B2|A4 d4|
+                    B2 B2 B4|B2 B2 B4|B2 d2 G3 A|B8|c2 c2 c3 c|c2 B2 B2 B B|d2 d2 c2 A2|G8|`),
+    drums: 'k h h h s h h h',
   }),
   // Haste to the Wedding
   spring: song({
