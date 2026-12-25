@@ -10,6 +10,7 @@ import Fixtures exposing (fresh)
 import Sim.Garden as Garden exposing (Place(..))
 import Sim.State exposing (..)
 import Sim.Step as Step
+import Sim.Weather
 import Test exposing (Test, describe, test)
 
 
@@ -155,6 +156,34 @@ suite =
                     , \_ -> Step.nextJob (apply (Tend 0) afterSlugs) 0 |> Expect.equal (Just WaterJob)
                     ]
                     ()
+        , test "slugs leave seeds in the ground alone, even on a wet week" <|
+            \_ ->
+                let
+                    content =
+                        (fresh 6).content
+
+                    rules =
+                        content.rules
+
+                    s =
+                        fresh 6
+                            |> plantAt 0 (\p -> { p | points = 0 }) "potato"
+                            |> (\st -> { st | content = { content | rules = { rules | slugChance = 1 } }, weather = Sim.Weather.HeavyRain, forecast = Sim.Weather.HeavyRain })
+                in
+                Step.apply EndWeek s
+                    |> Tuple.first
+                    |> .slots
+                    |> List.head
+                    |> Maybe.map
+                        (\slot ->
+                            case slot of
+                                Occupied ps ->
+                                    ps.slugs
+
+                                _ ->
+                                    True
+                        )
+                    |> Expect.equal (Just False)
         , test "with no daylight left a tap does nothing and says so" <|
             \_ ->
                 let

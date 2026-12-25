@@ -1136,7 +1136,7 @@ tend s ctx i plant place p ps =
                 ps.weeds || (bed && ctx.season.growth >= rules.weedMinGrowth && needRoll 0 < rules.weedChance)
 
             slugs =
-                ps.slugs || (bed && ctx.rainy && (plant.slugProne || before == Seed || before == Sprout) && needRoll 1 < rules.slugChance)
+                ps.slugs || (bed && ctx.rainy && before /= Seed && (plant.slugProne || before == Sprout) && needRoll 1 < rules.slugChance)
 
             after =
                 Plants.stage plant points
