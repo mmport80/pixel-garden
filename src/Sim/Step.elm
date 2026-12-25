@@ -1130,7 +1130,14 @@ tend s ctx i plant place p ps =
                       )
 
             points =
-                clamp 0 (Plants.pointCap place plant) (Plants.byCalendar s.week plant (ps.points + growth))
+                clamp 0
+                    (Plants.pointCap place plant)
+                    (if ps.outOfSeason then
+                        ps.points + growth
+
+                     else
+                        Plants.byCalendar s.week plant (ps.points + growth)
+                    )
 
             weeds =
                 ps.weeds || (bed && ctx.season.growth >= rules.weedMinGrowth && needRoll 0 < rules.weedChance)

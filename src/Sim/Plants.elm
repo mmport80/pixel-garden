@@ -44,6 +44,7 @@ keeps rules plant =
 
 {-| A bulb's points in week w: raised to Mature from its matureBy week and to
 Ready from its readyBy week, so tulips flower in April and garlic is up by July.
+Only for bulbs planted in season; one planted late grows on its points alone.
 -}
 byCalendar : Int -> Plant -> Float -> Float
 byCalendar week plant points =

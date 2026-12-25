@@ -74,6 +74,16 @@ suite =
                     |> Tuple.first
                     |> stageAt 0
                     |> Expect.equal (Just Ready)
+        , test "a tulip planted in summer doesn't flower the next week" <|
+            \_ ->
+                State.new real 1 35
+                    |> (\s -> { s | daylight = 9 })
+                    |> Step.apply (Sow 0 "tulip")
+                    |> Tuple.first
+                    |> endWeek
+                    |> Tuple.first
+                    |> stageAt 0
+                    |> Expect.equal (Just Seed)
         , test "a watered greenhouse comes through a sunny summer week" <|
             \_ ->
                 State.new real 1 34
