@@ -533,6 +533,7 @@ json =
     "floor": 10,
     "ceiling": 100,
     "maxDropPerWeek": 10,
+    "risePerWeek": 2.3,
     "sprout": 1,
     "firstHarvestBonus": 2,
     "thirsty": -1,

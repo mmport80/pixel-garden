@@ -114,6 +114,9 @@ type alias Meter =
     , floor : Int
     , ceiling : Int
     , maxDropPerWeek : Int
+
+    -- the meter can reach this much more each week, so 100 comes late in the year
+    , risePerWeek : Float
     , sprout : Int
     , firstHarvestBonus : Int
     , thirsty : Int
@@ -492,6 +495,7 @@ meterDecoder =
         |> andMap (D.field "floor" D.int)
         |> andMap (D.field "ceiling" D.int)
         |> andMap (D.field "maxDropPerWeek" D.int)
+        |> andMap (fieldOr "risePerWeek" D.float 100)
         |> andMap (D.field "sprout" D.int)
         |> andMap (D.field "firstHarvestBonus" D.int)
         |> andMap (D.field "thirsty" D.int)

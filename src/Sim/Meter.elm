@@ -1,7 +1,8 @@
 module Sim.Meter exposing (change)
 
 {-| The Garden Health meter starts low and, once it has climbed past its floor,
-never drops below it again; it falls by at most
+never drops below it again; it can rise only as far as the year allows
+(`risePerWeek` for each week gone, so the top comes late), and it falls by at most
 `maxDropPerWeek` in one week. Returns the new state and the change that
 actually happened.
 -}
@@ -17,8 +18,11 @@ change delta s =
     in
     if delta >= 0 then
         let
+            reach =
+                m.start + floor (m.risePerWeek * toFloat (s.week - 1))
+
             new =
-                min m.ceiling (s.meter + delta)
+                max s.meter (min (min m.ceiling reach) (s.meter + delta))
         in
         ( { s | meter = new }, new - s.meter )
 

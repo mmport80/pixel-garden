@@ -234,7 +234,7 @@ The greenhouse is the warm, safe place for early sowing and tender crops: 4 slot
 
 ## Garden Health meter and the Show
 
-The meter starts at 0 and runs up to 100; once past 10 it never falls below 10 again; it shows how the garden is doing and sets the rosette at the Garden Show, but it can never end the game.
+The meter starts at 0 and runs up to 100; once past 10 it never falls below 10 again; it can rise only 2.3 a week on average through the year (so 100 comes around the Show at the earliest); it shows how the garden is doing and sets the rosette at the Garden Show, but it can never end the game.
 
 | Event | Change | Toast example |
 | --- | --- | --- |
