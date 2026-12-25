@@ -572,11 +572,11 @@ json =
     "blightRainWeeks": 2,
     "blightChance": 0.4,
     "greenhouseBlightChance": 0.1,
-    "weedChance": 0.2,
-    "emptyWeedChance": 0.25,
+    "weedChance": 0.1,
+    "emptyWeedChance": 0.1,
     "weedMinGrowth": 0.6,
     "weedGrowth": 0.5,
-    "slugChance": 0.35,
+    "slugChance": 0.2,
     "slugBite": 0.5
   },
   "palettes": {
