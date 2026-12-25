@@ -32,3 +32,7 @@ python art/gen/garden.py    # redraw the seasonal garden backdrops
 Dev builds only: `+` cycles time x1 / x10 / x50, `P` pauses, keys `1` `2` `3` pick Seeds, Water, Hands.
 
 The installed Elm compiler is 0.19.1 (there is no 0.19.3 release), so `elm.json` says 0.19.1.
+
+## Licence
+
+Code under MIT; art, story and docs under CC BY-NC 4.0. See [LICENSE](LICENSE).
