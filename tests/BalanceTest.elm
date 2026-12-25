@@ -46,7 +46,7 @@ type alias Stats =
 -}
 seeds : List Int
 seeds =
-    List.range 1 8
+    List.range 1 24
 
 
 realContent : Result String Content

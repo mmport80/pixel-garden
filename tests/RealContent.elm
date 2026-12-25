@@ -529,7 +529,7 @@ json =
     }
   ],
   "meter": {
-    "start": 50,
+    "start": 0,
     "floor": 10,
     "ceiling": 100,
     "maxDropPerWeek": 10,

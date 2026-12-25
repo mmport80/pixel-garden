@@ -1,6 +1,7 @@
 module Sim.Meter exposing (change)
 
-{-| The Garden Health meter never drops below its floor, and falls by at most
+{-| The Garden Health meter starts low and, once it has climbed past its floor,
+never drops below it again; it falls by at most
 `maxDropPerWeek` in one week. Returns the new state and the change that
 actually happened.
 -}
@@ -27,7 +28,7 @@ change delta s =
                 max 0 (m.maxDropPerWeek - s.meterDrop)
 
             new =
-                max m.floor (s.meter + max delta (negate allowed))
+                max (min s.meter m.floor) (s.meter + max delta (negate allowed))
 
             dropped =
                 s.meter - new
